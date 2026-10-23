@@ -1,30 +1,59 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h1 class="h4 mb-0">Welcome, {{ user.get_full_name|default:user.username }}</h1>
-    <p class="text-muted small mb-0">ERIMS — Week 1 build. Signed in as <strong>{{ user_role|default:"no role assigned" }}</strong>.</p>
-  </div>
+<div class="mb-4">
+  <h1 class="h4 mb-0">Welcome, {{ user.get_full_name|default:user.username }}</h1>
+  <p class="text-muted small mb-0">ERIMS dashboard. Signed in as <strong>{{ user_role|default:"no role assigned" }}</strong>.</p>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Locations</div><div class="stat-value">{{ location_count }}</div>
-  </div></div></div>
+    <div class="stat-label">Locations</div><div class="stat-value">{{ location_count }}</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Supplies</div><div class="stat-value">{{ supply_count }}</div>
-  </div></div></div>
-  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Stock batches</div><div class="stat-value">{{ batch_count }}</div>
-  </div></div></div>
-  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Active emergencies</div><div class="stat-value">{{ active_event_count }}</div>
-  </div></div></div>
+    <div class="stat-label">Supply types</div><div class="stat-value">{{ supply_count }}</div></div></div></div>
+  <div class="col-6 col-md-3"><a href="{% url 'alerts' %}" class="text-decoration-none"><div class="card stat-card"><div class="card-body">
+    <div class="stat-label">Low-stock alerts</div><div class="stat-value text-warning">{{ low_stock_count }}</div></div></div></a></div>
+  <div class="col-6 col-md-3"><a href="{% url 'alerts' %}" class="text-decoration-none"><div class="card stat-card"><div class="card-body">
+    <div class="stat-label">Expiring in {{ warning_days }} days</div><div class="stat-value text-danger">{{ expiring_count }}</div>
+    {% if expired_count %}<div class="small text-danger">{{ expired_count }} batch(es) already expired</div>{% endif %}</div></div></a></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header bg-white fw-semibold">Active emergencies</div>
+      <ul class="list-group list-group-flush">
+        {% for report in reports %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between">
+            <a href="{% url 'emergency_detail' report.event.pk %}" class="fw-semibold">{{ report.event.name }}</a>
+            <span class="small text-muted">{{ report.event.response_location.name }}</span>
+          </div>
+          <div class="progress my-1" style="height:10px">
+            <div class="progress-bar bg-success" style="width:{{ report.pct_now }}%"></div>
+            <div class="progress-bar bg-warning" style="width:{{ report.pct_transfer }}%"></div>
+          </div>
+          <div class="small text-muted">{{ report.pct_now }}% ready now · {{ report.pct_after }}% after transfers{% if report.needs_procurement %} · <span class="text-danger">{{ report.needs_procurement }} item(s) need procurement</span>{% endif %}</div>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">No active emergencies.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header bg-white fw-semibold">
+      {% if chart_report %}Coverage: {{ chart_report.event.name }}{% else %}Coverage{% endif %}</div>
+      <div class="card-body">
+        {% if chart_data %}<canvas id="coverageChart" height="130"></canvas>
+        {% else %}<span class="text-muted">Create an active emergency with requirements to see coverage here.</span>{% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="card">
-  <div class="card-header bg-white fw-semibold">Recent stock transactions</div>
+  <div class="card-header bg-white fw-semibold d-flex justify-content-between">Recent stock transactions
+    <a class="small" href="{% url 'transactions' %}">View all</a></div>
   <div class="table-responsive">
     <table class="table table-sm mb-0 align-middle">
       <thead class="table-light">
@@ -48,4 +77,26 @@
     </table>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_data %}
+{{ chart_data|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const d = JSON.parse(document.getElementById("chart-data").textContent);
+  new Chart(document.getElementById("coverageChart"), {
+    type: "bar",
+    data: {
+      labels: d.labels,
+      datasets: [
+        {label: "Available here", data: d.ready, backgroundColor: "#198754"},
+        {label: "Covered by transfer", data: d.transfer, backgroundColor: "#ffc107"},
+        {label: "Still missing", data: d.missing, backgroundColor: "#dc3545"}
+      ]
+    },
+    options: {indexAxis: "y", scales: {x: {stacked: true, max: 100, ticks: {callback: v => v + "%"}}, y: {stacked: true}}}
+  });
+</script>
+{% endif %}
 {% endblock %}

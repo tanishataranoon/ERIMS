@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Alerts</h1>
+
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold">Low stock <span class="badge text-bg-warning">{{ low_stock|length }}</span>
+    <span class="text-muted small fw-normal">usable stock below the supply's reorder level</span></div>
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>Location</th><th>Supply</th><th class="text-end">Usable</th><th class="text-end">Reorder level</th><th class="text-end">Short by</th></tr></thead>
+    <tbody>
+      {% for r in low_stock %}
+      <tr><td>{{ r.location.name }}</td><td><a href="{% url 'supply_detail' r.supply.id %}">{{ r.supply.name }}</a></td>
+          <td class="text-end">{{ r.quantity }}</td><td class="text-end">{{ r.reorder_level }}</td><td class="text-end fw-semibold">{{ r.deficit }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">No low-stock alerts.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold">Expiring within {{ warning_days }} days <span class="badge text-bg-warning">{{ expiring|length }}</span></div>
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>Supply</th><th>Location</th><th>Batch</th><th class="text-end">Quantity</th><th>Expires</th><th class="text-end">Days left</th></tr></thead>
+    <tbody>
+      {% for b in expiring %}
+      <tr><td>{{ b.supply.name }}</td><td>{{ b.location.name }}</td><td>{{ b.batch_number|default:"—" }}</td>
+          <td class="text-end">{{ b.quantity }}</td><td>{{ b.expiry_date|date:"d M Y" }}</td><td class="text-end">{{ b.days_to_expiry }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">Nothing is about to expire.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">Expired stock still on hand <span class="badge text-bg-danger">{{ expired|length }}</span>
+    <span class="text-muted small fw-normal">never counted as available; write it off</span></div>
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>Supply</th><th>Location</th><th>Batch</th><th class="text-end">Quantity</th><th>Expired on</th></tr></thead>
+    <tbody>
+      {% for b in expired %}
+      <tr><td>{{ b.supply.name }}</td><td>{{ b.location.name }}</td><td>{{ b.batch_number|default:"—" }}</td>
+          <td class="text-end">{{ b.quantity }}</td><td>{{ b.expiry_date|date:"d M Y" }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">No expired stock on hand.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% if is_admin_role or is_manager_role %}<p class="mt-3"><a class="btn btn-sm btn-outline-secondary" href="{% url 'write_off_stock' %}">Write off stock</a></p>{% endif %}
+{% endblock %}

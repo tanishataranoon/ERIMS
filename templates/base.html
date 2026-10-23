@@ -18,8 +18,23 @@
       </button>
       <div class="collapse navbar-collapse" id="nav">
         <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
-          {# Week 2: Inventory, Transactions, Alerts, Emergencies, Readiness #}
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'stock_overview' %}">Stock</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'alerts' %}">Alerts</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'transactions' %}">Transactions</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'emergency_list' %}">Emergencies</a></li>
+          {% if is_admin_role or is_manager_role %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Stock actions</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="{% url 'receive_stock' %}">Receive</a></li>
+              <li><a class="dropdown-item" href="{% url 'dispatch_stock' %}">Dispatch</a></li>
+              <li><a class="dropdown-item" href="{% url 'transfer_stock' %}">Transfer</a></li>
+              <li><a class="dropdown-item" href="{% url 'adjust_stock' %}">Adjust after count</a></li>
+              <li><a class="dropdown-item" href="{% url 'write_off_stock' %}">Write off</a></li>
+            </ul>
+          </li>
+          {% endif %}
           {% if user.is_staff %}
           <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Admin</a></li>
           {% endif %}
