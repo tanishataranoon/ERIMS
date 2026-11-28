@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Request from {{ req.user.username }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ req.get_role_display }} request</h1><p>From <a href="{% url 'profile_detail' req.user.username %}">{{ req.user|display_name }} (@{{ req.user.username }})</a>, sent {{ req.created_at|date:"j M Y, H:i" }}.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'access_requests' %}">All requests</a></div></div>
+<div class="dash-grid">
+  <section class="panel span-7">
+    <div class="panel-head"><h2 class="panel-title">Work details given</h2><span class="status-pill status-{{ req.status }}">{{ req.get_status_display }}</span></div>
+    <div class="panel-body">
+      <dl class="fact-table">
+        <dt>Organisation</dt><dd>{{ req.organization|default:"—" }}</dd>
+        <dt>Job title</dt><dd>{{ req.designation|default:"—" }}</dd>
+        {% if req.staff_id %}<dt>Staff ID</dt><dd>{{ req.staff_id }}</dd>{% endif %}
+        {% if req.assigned_location %}<dt>Assigned location</dt><dd>{{ req.assigned_location.name }}</dd>{% endif %}
+        {% if req.region %}<dt>Region</dt><dd>{{ req.region }}</dd>{% endif %}
+        {% if req.supervisor_name %}<dt>Supervisor</dt><dd>{{ req.supervisor_name }}</dd>{% endif %}
+        {% if req.supervisor_contact %}<dt>Supervisor contact</dt><dd>{{ req.supervisor_contact }}</dd>{% endif %}
+        {% if req.authority_reference %}<dt>Authority reference</dt><dd>{{ req.authority_reference }}</dd>{% endif %}
+        {% if req.fleet_reference %}<dt>Fleet ID</dt><dd>{{ req.fleet_reference }}</dd>{% endif %}
+        {% if req.purpose %}<dt>Purpose</dt><dd style="white-space:pre-line">{{ req.purpose }}</dd>{% endif %}
+        <dt>Email on account</dt><dd>{{ req.user.email|default:"—" }}</dd>
+        {% if req.invite_code %}<dt>Invite code</dt><dd><span class="code-chip">{{ req.invite_code.code }}</span></dd>{% endif %}
+      </dl>
+      {% if req.document %}
+      <h3 class="h5 mt-4">Supporting letter</h3>
+      {% if req.document.is_image %}<a href="{{ req.document.url }}" target="_blank" rel="noopener"><img class="doc-preview" src="{{ req.document.url }}" alt="Supporting letter uploaded by {{ req.user.username }}"></a>
+      {% else %}<a class="btn btn-outline-secondary" href="{{ req.document.url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Open {{ req.document.filename|default:"PDF" }}</a>{% endif %}
+      {% endif %}
+    </div>
+  </section>
+  <div class="span-5" style="display:grid;gap:16px;align-content:start">
+    {% if req.status == "PENDING" %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Decision</h2></div>
+      <div class="panel-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/form.html" %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" name="decision" value="approve">Approve as {{ req.get_role_display }}</button>
+            <button class="btn btn-outline-danger" name="decision" value="reject">Decline</button>
+          </div>
+        </form>
+      </div>
+    </section>
+    {% else %}
+    <section class="panel"><div class="panel-body pt-3">
+      <p class="mb-1"><strong>{{ req.get_status_display }}</strong>{% if req.reviewed_by %} by {{ req.reviewed_by.username }}{% endif %}{% if req.reviewed_at %} on {{ req.reviewed_at|date:"j M Y" }}{% endif %}.</p>
+      {% if req.review_note %}<p class="text-muted mb-0">{{ req.review_note }}</p>{% endif %}
+    </div></section>
+    {% endif %}
+    {% if others %}
+    <section class="panel"><div class="panel-head"><h2 class="panel-title">Earlier requests</h2></div>
+      <div class="panel-body"><ul class="panel-list">{% for o in others %}<li><a href="{% url 'access_request_detail' o.pk %}">{{ o.get_role_display }}</a><span class="status-pill status-{{ o.status }}">{{ o.get_status_display }}</span></li>{% endfor %}</ul></div></section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

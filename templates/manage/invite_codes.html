@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Invite codes{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Invite codes</h1><p>A code approves one person for one role at sign-up. Share it privately, for example in an official email from your organisation.</p></div></div>
+<div class="dash-grid">
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">New code</h2></div>
+    <div class="panel-body"><form method="post" novalidate>{% csrf_token %}{% include "partials/form.html" %}<button class="btn btn-primary">Create code</button></form></div>
+  </section>
+  <section class="panel span-8">
+    <div class="panel-head"><h2 class="panel-title">Codes</h2></div>
+    <div class="table-responsive"><table class="table align-middle">
+      <thead><tr><th>Code</th><th>Role</th><th>For</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for i in invites %}
+        <tr>
+          <td><span class="code-chip">{{ i.code }}</span></td>
+          <td>{{ i.get_role_display }}</td>
+          <td class="small">{{ i.note|default:"—" }}{% if i.used_by %}<br><span class="text-muted">used by <a href="{% url 'profile_detail' i.used_by.username %}">@{{ i.used_by.username }}</a></span>{% endif %}</td>
+          <td class="small">{{ i.expires_at|date:"j M Y" }}</td>
+          <td><span class="status-pill {% if i.status == 'Active' %}status-good{% elif i.status == 'Used' %}{% else %}status-bad{% endif %}">{{ i.status }}</span></td>
+          <td class="text-end">{% if i.is_usable %}<form method="post" action="{% url 'invite_revoke' i.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Revoke</button></form>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6"><div class="empty-state">No codes yet.</div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

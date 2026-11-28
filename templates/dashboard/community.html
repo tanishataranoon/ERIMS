@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="hello"><div><h1>Welcome, {{ user|display_name }}</h1><p>You're a Community member: read field updates, comment, reply and save posts.</p></div>
+  <a class="btn btn-outline-primary" href="{% url 'post_list' %}">Read field updates</a></div>
+
+{% if pending_request %}
+<div class="flash flash-warning mb-3"><span><strong>Your {{ pending_request.get_role_display }} request is with an admin.</strong> You'll get a notification when it's decided.</span></div>
+{% else %}
+<div class="flash mb-3"><span>Work in relief logistics? Ask for a staff role to see stock and take part in responses.</span><a class="btn btn-sm btn-primary" href="{% url 'role_request_create' %}">Request a staff role</a></div>
+{% endif %}
+
+<div class="dash-grid">
+  <section class="panel span-8">
+    <div class="panel-head"><h2 class="panel-title">Latest field updates</h2><a href="{% url 'post_list' %}">All</a></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for p in latest_posts %}<li><span><a href="{{ p.get_absolute_url }}">{{ p.title }}</a><br><small class="text-muted">{{ p.author|display_name }}, {{ p.published_at|date:"j M Y" }}</small></span></li>
+      {% empty %}<li class="text-muted">Nothing published yet.</li>{% endfor %}
+    </ul></div>
+  </section>
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">Saved posts</h2><a href="{% url 'saved_posts' %}">All</a></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for b in bookmarks %}<li><a href="{{ b.post.get_absolute_url }}">{{ b.post.title|truncatechars:44 }}</a></li>
+      {% empty %}<li class="text-muted">Save a post with the bookmark button and it appears here.</li>{% endfor %}
+    </ul></div>
+  </section>
+  <section class="panel span-12">
+    <div class="panel-head"><h2 class="panel-title">Your comments</h2><a href="{% url 'profile_detail' user.username %}">Your profile</a></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for c in my_comments %}<li><span>“{{ c.body|truncatechars:100 }}” <span class="text-muted">on</span> <a href="{{ c.post.get_absolute_url }}#comment-{{ c.pk }}">{{ c.post.title }}</a></span><small class="text-muted text-nowrap">{{ c.created_at|date:"j M" }}</small></li>
+      {% empty %}<li class="text-muted">You haven't commented yet.</li>{% endfor %}
+    </ul></div>
+  </section>
+</div>
+{% endblock %}

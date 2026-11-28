@@ -1,0 +1,17 @@
+{# Work-detail fields. signup.js shows only the ones the chosen role needs. #}
+<div class="verify-box" data-verify-box {% if hide_initially %}hidden{% endif %}>
+  <h3 class="h5 mb-1">Verify your role</h3>
+  <p class="small text-muted mb-3">These are work details, not personal ones. An admin checks them before giving you access. With an invite code, access is granted straight away.</p>
+  <div class="verify-fields">
+    {% for field in form %}
+      {% if field.name in verification_fields %}
+      <div class="mb-3 field-{{ field.name }}" data-vfield="{{ field.name }}">
+        <label class="form-label" for="{{ field.id_for_label }}" data-default-label="{{ field.label }}">{{ field.label }}</label>{% if field.name != "invite_code" %}<span class="req" data-req-star hidden>*</span>{% endif %}
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>

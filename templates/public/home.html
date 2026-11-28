@@ -1,0 +1,151 @@
+{% extends "public/base.html" %}
+{% load erims %}
+{% block body_class %}is-home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="pub-wrap hero-grid">
+    <div class="hero-copy">
+      {% if active_event %}
+      <a class="live-chip" href="{% if user.is_authenticated %}{% url 'emergency_detail' active_event.pk %}{% else %}{% url 'login' %}{% endif %}">
+        <span class="live-dot" aria-hidden="true"></span>Responding now: {{ active_event.name }}
+      </a>
+      {% endif %}
+      <h1 class="hero-title">Relief supplies in place before the storm makes landfall.</h1>
+      <p class="hero-lede">ERIMS tracks every batch of water, food, medicine and shelter across warehouses, depots and relief centres, then plans how to move it to where an emergency needs it, earliest expiry first.</p>
+      <div class="hero-actions">
+        {% if user.is_authenticated %}
+        <a class="btn btn-signal btn-lg" href="{% url 'dashboard' %}">Open dashboard</a>
+        {% else %}
+        <a class="btn btn-signal btn-lg" href="{% url 'login' %}">Sign in</a>
+        <a class="btn btn-ghost btn-lg" href="{% url 'signup' %}">Create an account</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <figure class="hero-map" aria-label="Map of supply sites and supply routes towards the active emergency">
+      <svg viewBox="0 0 {{ map.width }} {{ map.height }}" role="img">
+        <title>Supply sites in Bangladesh{% if map.storms %} and the active emergency{% endif %}</title>
+        <defs>
+          <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" class="grid-dot"/></pattern>
+          <radialGradient id="storm-glow"><stop offset="0" stop-color="var(--signal)" stop-opacity=".55"/><stop offset="1" stop-color="var(--signal)" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#dots)"/>
+        <path d="{{ map.outline }}" class="land"/>
+        <text x="70" y="{{ map.height|add:'-40' }}" class="sea-label">Bay of Bengal</text>
+        {% for d in map.routes %}<path d="{{ d }}" class="route" style="--i:{{ forloop.counter0 }}"/>{% endfor %}
+        {% for s in map.storms %}
+        <g class="storm" transform="translate({{ s.x }} {{ s.y }})">
+          <circle r="58" fill="url(#storm-glow)"/>
+          <g class="storm-spin"><path d="M0-30a30 30 0 0 1 26 15M26 15a30 30 0 0 1-30 15M-26 15a30 30 0 0 1 0-30" class="storm-arm"/><path d="M0-17a17 17 0 0 1 15 8M10 13a17 17 0 0 1-21 0M-15-8a17 17 0 0 1 8-8" class="storm-arm thin"/></g>
+          <circle r="4.5" class="storm-eye"/>
+        </g>
+        {% endfor %}
+        {% for s in map.sites %}
+        <g class="site site-{{ s.kind|lower }}" transform="translate({{ s.x }} {{ s.y }})" style="--i:{{ forloop.counter0 }}">
+          <circle r="11" class="site-ring"/><circle r="5.5" class="site-core"/>
+          <title>{{ s.name }}</title>
+        </g>
+        {% endfor %}
+      </svg>
+      <figcaption>
+        <span><i class="key key-site"></i>Warehouses, depots, relief centres</span>
+        {% if map.storms %}<span><i class="key key-route"></i>Planned supply routes</span>{% endif %}
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="pub-section what">
+  <div class="pub-wrap">
+    <h2 class="section-title">What ERIMS does</h2>
+    <div class="what-grid">
+      <article class="what-item">
+        <i class="bi bi-box-seam what-icon" aria-hidden="true"></i>
+        <h3>Knows every batch</h3>
+        <p>Stock is recorded per batch, per site, with its expiry date. Nothing changes without a logged transaction, so there is always an answer to “where did those 200 blankets go?”</p>
+      </article>
+      <article class="what-item">
+        <i class="bi bi-signpost-split what-icon" aria-hidden="true"></i>
+        <h3>Plans the moves</h3>
+        <p>For each emergency, ERIMS compares what is needed with what the response site holds, and plans transfers from other depots without leaving any of them below their own safety level.</p>
+      </article>
+      <article class="what-item">
+        <i class="bi bi-cart-check what-icon" aria-hidden="true"></i>
+        <h3>Flags what to buy</h3>
+        <p>Whatever transfers cannot cover becomes a procurement request, followed from order to delivery and booked straight into stock when it arrives.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="pub-section record">
+  <div class="pub-wrap">
+    <div class="record-head">
+      <h2 class="section-title">The record so far</h2>
+      <p>Counted live from the ERIMS database each time this page loads.</p>
+    </div>
+    <dl class="numbers">
+      {% for n in numbers %}
+      <div class="number">
+        <dt>{{ n.label }}</dt>
+        <dd data-count="{{ n.value }}">{{ n.value }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% if milestones %}
+    <ol class="timeline">
+      {% for m in milestones %}
+      <li>
+        <time datetime="{{ m.date|date:'Y-m-d' }}">{{ m.date|date:"M Y" }}</time>
+        <div><strong>{{ m.title }}</strong><p>{{ m.description }}</p></div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </div>
+</section>
+
+<section class="pub-section how">
+  <div class="pub-wrap">
+    <h2 class="section-title">From warning to delivery</h2>
+    <ol class="steps">
+      <li><span class="step-n">1</span><h3>Record what is on the shelves</h3><p>Managers receive, count and write off stock at each site.</p></li>
+      <li><span class="step-n">2</span><h3>Record what the emergency needs</h3><p>Coordinators add the event, where it is, and the supplies required.</p></li>
+      <li><span class="step-n">3</span><h3>Move it, earliest expiry first</h3><p>Logistics officers carry out the transfer plan in one step.</p></li>
+      <li><span class="step-n">4</span><h3>Buy the rest</h3><p>Procurement officers order the shortfall and track it to the door.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="pub-section updates">
+  <div class="pub-wrap">
+    <div class="updates-head">
+      <h2 class="section-title">Field updates</h2>
+      <a class="link-strong" href="{% url 'post_list' %}">All updates</a>
+    </div>
+    {% if posts %}
+    <div class="post-grid">
+      {% for post in posts %}{% include "blog/_post_card.html" %}{% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">No updates published yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="pub-section join">
+  <div class="pub-wrap join-grid">
+    <div>
+      <h2 class="section-title">Who works in ERIMS</h2>
+      <p class="join-lede">Anyone can read and comment. Staff roles are checked before they are granted: an admin reviews your work details, or you use an invite code from your organisation.</p>
+      <div class="hero-actions">
+        {% if user.is_authenticated %}<a class="btn btn-signal" href="{% url 'dashboard' %}">Open dashboard</a>
+        {% else %}<a class="btn btn-signal" href="{% url 'signup' %}">Create an account</a><a class="btn btn-ghost-dark" href="{% url 'login' %}">Sign in</a>{% endif %}
+      </div>
+    </div>
+    <ul class="role-list">
+      {% for label, description in role_cards %}<li><strong>{{ label }}</strong><span>{{ description }}</span></li>{% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

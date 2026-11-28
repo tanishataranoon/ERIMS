@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Access requests{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Access requests</h1><p>People asking for a staff role. Check their work details, and contact the supervisor they named if anything looks wrong.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'invite_codes' %}">Invite codes</a></div></div>
+<div class="chip-row mb-3">
+  {% for value, label in statuses %}<a class="chip {% if selected == value %}is-active{% endif %}" href="?status={{ value }}">{{ label }} ({{ counts|get_item:value|default:0 }})</a>{% endfor %}
+  <a class="chip {% if selected == 'all' %}is-active{% endif %}" href="?status=all">All</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th>Person</th><th>Role asked for</th><th>Organisation</th><th>Where</th><th>Sent</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in requests %}
+    <tr>
+      <td class="d-flex align-items-center gap-2">{% avatar r.user 30 %}<span>{{ r.user|display_name }}<br><small class="text-muted">@{{ r.user.username }}</small></span></td>
+      <td>{% role_badge r.role %}</td>
+      <td>{{ r.organization }}<br><small class="text-muted">{{ r.designation }}</small></td>
+      <td>{{ r.assigned_location.name|default:r.region|default:"—" }}</td>
+      <td class="small">{{ r.created_at|date:"j M Y" }}</td>
+      <td><span class="status-pill status-{{ r.status }}">{{ r.get_status_display }}</span>{% if r.invite_code %}<br><small class="text-muted">invite code</small>{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm {% if r.status == 'PENDING' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'access_request_detail' r.pk %}">{% if r.status == 'PENDING' %}Review{% else %}View{% endif %}</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7"><div class="empty-state"><i class="bi bi-inbox"></i>No requests here.</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

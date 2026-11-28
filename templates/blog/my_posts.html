@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}My posts{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>My posts</h1><p>Drafts, posts waiting for review and published updates.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'post_create' %}"><i class="bi bi-pencil"></i> Write a post</a></div></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Title</th><th>Status</th><th>Comments</th><th>Views</th><th>Updated</th><th></th></tr></thead>
+  <tbody>
+  {% for p in posts %}
+  <tr>
+    <td><a href="{{ p.get_absolute_url }}">{{ p.title }}</a>{% if p.review_note and p.status == "REJECTED" %}<div class="small" style="color:var(--bad)">Note: {{ p.review_note }}</div>{% endif %}</td>
+    <td><span class="status-pill status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+    <td>{{ p.comment_count }}</td><td>{{ p.view_count }}</td>
+    <td class="small">{{ p.updated_at|date:"j M Y" }}</td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'post_edit' p.slug %}">Edit</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="6"><div class="empty-state"><i class="bi bi-journal"></i>You haven't written anything yet.</div></td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

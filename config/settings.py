@@ -57,9 +57,12 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # ERIMS apps
+    "core",
     "accounts",
     "inventory",
     "emergencies",
+    "procurement",
+    "blog",
 ]
 
 MIDDLEWARE = [
@@ -86,6 +89,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.role",
+                "core.context_processors.site",
             ],
         },
     },
@@ -120,9 +124,15 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+AUTH_USER_MODEL = "accounts.User"
+
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "home"
-LOGOUT_REDIRECT_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "home"
+
+# Uploads (profile pictures, blog covers, verification letters) are stored in PostgreSQL.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 
 
 # --------------------------------------------------------------------------
@@ -165,6 +175,8 @@ if not DEBUG:
 # --------------------------------------------------------------------------
 # ERIMS business settings
 # --------------------------------------------------------------------------
+SITE_NAME = "ERIMS"
+
 # Supplies expiring within this many days count as "expiring soon".
 EXPIRY_WARNING_DAYS = int(os.environ.get("EXPIRY_WARNING_DAYS", 30))
 

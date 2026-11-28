@@ -1,0 +1,361 @@
+\chapter{The Project: ERIMS}\label{sec:3}
+
+This chapter describes the project built during the training: why it was built, how it is designed, what it delivered and what it does not do.
+
+\section{Purpose and Scope}\label{sec:3.1}
+
+ERIMS, the Emergency Resource and Inventory Management System, was a self-initiated, individual project. Its purpose was to apply the Linux, SQL and database-design skills learned in the first month to a realistic problem: keeping track of emergency relief supplies across many sites. It is a demonstration system built on demonstration data. It is not part of \BankName's systems and has not been adopted by the bank.
+
+\begin{itemize}
+  \item \textbf{In scope:} stock per batch across warehouses, depots and relief centres; emergencies and a calculated readiness check; transfer planning; procurement of shortfalls; role-based access; dashboards, a map and public field updates; testing, deployment and documentation.
+  \item \textbf{Out of scope:} any bank data or system, integration with the bank's applications, production use inside the bank, email or SMS alerts, a Bangla language option, and planning by road distance.
+\end{itemize}
+
+The intern carried out every stage: requirements analysis, database design, back-end and front-end development, testing, deployment and documentation. Progress was presented to the supervisor in regular updates, ending with a final demonstration.
+
+\section{Background and Problem}\label{sec:3.2}
+
+Bangladesh faces cyclones, floods and landslides every year. Before and during each emergency, relief organisations must get drinking water, food, medicine, shelter and hygiene supplies to the right relief centre in time. Three problems make this hard:
+
+\begin{itemize}
+  \item \textbf{Stock is spread across many sites.} Supplies sit in central warehouses, regional depots and relief centres, and nobody has a single, current view of what is where.
+  \item \textbf{Much of it expires.} Food, water purification tablets and medicine have expiry dates. Stock recorded as one number per item hides which units expire first, so stock is wasted while shortages appear elsewhere.
+  \item \textbf{Readiness is guessed.} When a warning is issued, coordinators work out by hand whether the response site holds enough, where to bring more from, and what still has to be bought.
+\end{itemize}
+
+\section{Practical Value}\label{sec:3.3}
+
+A system of this kind could help an organisation that manages relief stock in six ways, each of which ERIMS demonstrates on its demonstration data:
+
+\begin{itemize}
+  \item \textbf{Inventory across many locations:} one database holds the stock of every site, per batch.
+  \item \textbf{Expiring supplies:} alerts for stock expiring within 30 days and for expired stock, and dispatch that always uses the earliest-expiring batch first.
+  \item \textbf{Emergency readiness:} for each emergency, a calculated percentage of required items that are ready, instead of a hand estimate.
+  \item \textbf{Stock transfers:} a transfer plan that never leaves a source site below its reorder level, executed in one step.
+  \item \textbf{Procurement shortages:} a purchase request raised for exactly the missing quantity, tracked until delivery.
+  \item \textbf{Activity records:} every stock movement is logged with who made it, how much, from where, to where, when and why.
+\end{itemize}
+
+\section{Users and Requirements}\label{sec:3.4}
+
+ERIMS has seven kinds of users (Table~\ref{tab:roles}). Its requirements are summarised in Table~\ref{tab:reqs}.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{351}{4}}>{\raggedright\arraybackslash}p{\colw{649}{4}}}
+\caption{User roles of ERIMS}\label{tab:roles}\\
+\hline
+\rowcolor{headgray}\textbf{Role} & \textbf{What they do in ERIMS} \\ \hline
+\endfirsthead
+\multicolumn{2}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Role} & \textbf{What they do in ERIMS} \\ \hline
+\endhead
+Admin & Approves people and blog posts, manages users and invite codes, has every permission \\ \hline
+Inventory Manager & Receives, counts and writes off stock; transfers and dispatches it \\ \hline
+Emergency Coordinator & Records emergencies, their location and the supplies they need; raises procurement \\ \hline
+Logistics Officer & Carries out transfers, dispatches and readiness plans \\ \hline
+Procurement Officer & Orders what transfers cannot cover and tracks each order until delivery \\ \hline
+Viewer /\allowbreak{} Analyst & Reads stock, alerts and reports; exports data \\ \hline
+Community member & Reads public field updates, comments and saves posts \\ \hline
+\end{longtable}
+}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{250}{4}}>{\raggedright\arraybackslash}p{\colw{750}{4}}}
+\caption{Summary of requirements and constraints}\label{tab:reqs}\\
+\hline
+\rowcolor{headgray}\textbf{Area} & \textbf{Requirement} \\ \hline
+\endfirsthead
+\multicolumn{2}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Area} & \textbf{Requirement} \\ \hline
+\endhead
+Stock management & Record sites with map coordinates and supplies with category, unit, reorder level and expiry; keep stock per batch; receive, dispatch, transfer, adjust and write off stock, logging every change; alert on low, expiring (30 days) and expired stock. \\ \hline
+Emergency readiness & Record emergencies and the supplies each needs; calculate readiness and a transfer plan; execute the plan in one step. \\ \hline
+Procurement & Raise, order and receive purchase requests for shortfalls. \\ \hline
+People and access & Sign up with a permanent, unique username and role-specific verification; approve staff roles by an admin or with a single-use invite code; show each user a profile suited to their role and to who is viewing it. \\ \hline
+Reporting and communication & Show a map, role-specific dashboards and CSV exports; publish field updates with comments, notifications and bookmarks. \\ \hline
+Quality & Data integrity enforced by the database; concurrency safety through transactions with row locking; a complete audit trail; role checks on every page, CSRF protection, hashed passwords and verified uploads; works on phones, with light and dark mode. \\ \hline
+Constraints & Built only with free, open-source tools and deployable on a free hosting tier; built within seven weeks (1 October -- 19 November 2026); no bank data, demonstration data only. \\ \hline
+\end{longtable}
+}
+
+
+\section{System Architecture}\label{sec:3.5}
+
+ERIMS follows Django's Model--View--Template pattern in three tiers: the browser, the Django application on Render, and a PostgreSQL database (Figure~\ref{fig:arch}). Every page request reaches Django over HTTPS, passes a role check, and reads or writes the database through Django's object-relational mapper. All stock changes go through one service layer that runs each operation in a database transaction. Each push to GitHub can be deployed by Render, whose build script installs packages, runs migrations and loads demonstration data.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig02.png}
+\caption{System architecture of ERIMS}\label{fig:arch}
+\end{figure}
+
+\section{Data Flow}\label{sec:3.6}
+
+The context diagram (Figure~\ref{fig:dfd0}) treats ERIMS as a single process and shows the data each kind of user sends to it and receives from it. Stock staff send receipts, counts and transfers and receive stock levels and alerts; coordinators send emergencies and their requirements and receive readiness and a transfer plan; procurement officers receive shortfall requests and send orders and deliveries; analysts receive reports and exports; admins approve people; the public reads field updates and signs up. The more detailed level 1 diagram is in Appendix~\ref{app:B}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig03.png}
+\caption{Level 0 data flow diagram (context diagram)}\label{fig:dfd0}
+\end{figure}
+
+\section{Database Design}\label{sec:3.7}
+
+The database has 20 application tables in six groups (listed in Appendix~\ref{app:D}), normalised to Third Normal Form (3NF). Its core is shown in Figure~\ref{fig:erops}: each stock batch belongs to one supply and one site, and every change to it is a row in the transaction table, which also records who made the change and, where relevant, the emergency it served. The people and community half of the schema is in Appendix~\ref{app:B}. Four design decisions shape it:
+
+\begin{enumerate}
+  \item \textbf{Stock is stored per batch.} A batch is a quantity of one supply at one site with one expiry date. This makes First-Expiry-First-Out (FEFO) dispatch and expiry alerts possible, which a single quantity per supply cannot support.
+  \item \textbf{Quantities are never edited directly.} Every change goes through one service layer that also writes a row to the transaction table, which is the audit trail.
+  \item \textbf{The database enforces the rules itself.} Constraints and a trigger refuse bad data even if application code has a bug, or if someone connects with a SQL tool. Examples: stock can never be negative, usernames can never change, and only one open purchase can exist per supply per emergency. All 14 rules are listed in Appendix~\ref{app:D}.
+  \item \textbf{History is never deleted.} A record with history can only be deactivated, and deleting a user account anonymises the person instead of removing the row.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig05.png}
+\caption{ER diagram, operations (inventory, emergencies, procurement)}\label{fig:erops}
+\end{figure}
+
+\section{Core Algorithms}\label{sec:3.8}
+
+Three algorithms carry the core logic of ERIMS. All three run inside database transactions, so they either complete fully or change nothing. The first two are shown here; the third is in Appendix~\ref{app:D}.
+
+\textbf{Algorithm~\ref{alg:1}: First-Expiry-First-Out (FEFO) allocation.} Used by every dispatch and transfer. It picks the batches to take stock from, earliest expiry first, skipping expired batches, and locks them so no other user can take the same stock at the same moment.
+
+\begin{algorithm}
+\caption{FEFO-ALLOCATE(supply, site, quantity)}\label{alg:1}
+\begin{lstlisting}[style=pseudo]
+Input : a supply, a site, the quantity to take (> 0)
+Output: a list of (batch, amount) pairs, or an error
+
+1  B <- batches of supply at site with quantity > 0
+         and (expiry is empty or expiry >= today)
+         ordered by expiry ascending (no expiry last), then received date
+         LOCK FOR UPDATE
+2  available <- sum of quantity over B
+3  if available < quantity then
+4      raise "Not enough usable stock: requested quantity, available available"
+5  remaining <- quantity ; allocation <- []
+6  for each batch b in B while remaining > 0 do
+7      take <- min(b.quantity, remaining)
+8      append (b, take) to allocation
+9      remaining <- remaining - take
+10 return allocation
+\end{lstlisting}
+\end{algorithm}
+
+\textbf{Algorithm~\ref{alg:2}: Transfer planning.} For one required supply, it decides how much to bring from each other site. It follows three rules: expired stock is never used; a source site never gives away stock that would take it below the supply's reorder level; and batches are used earliest expiry first, then largest batch first, so the plan needs as few moves as possible. It is written in plain Python with no database access, so it is tested on its own with 12 unit tests.
+
+\begin{algorithm}
+\caption{BUILD-PLAN(required, at\_\allowbreak{}target, sources, reorder\_\allowbreak{}level)}\label{alg:2}
+\begin{lstlisting}[style=pseudo]
+Input : quantity required at the response site, usable quantity already there,
+        usable batches at other sites, the supply's reorder level
+Output: moves, covered, missing, status
+
+1  gap <- max(required - at_target, 0)
+2  for each site s among sources do
+3      giveable[s] <- max(total stock at s - reorder_level, 0)
+4  sort sources by (has no expiry, expiry date, -quantity)
+5  remaining <- gap ; moves <- []
+6  for each batch b in sources while remaining > 0 do
+7      take <- min(b.quantity, remaining, giveable[b.site])
+8      if take > 0 then
+9          append (b, take) to moves
+10         giveable[b.site] <- giveable[b.site] - take
+11         remaining <- remaining - take
+12 covered <- gap - remaining ; missing <- remaining
+13 if gap = 0 then status <- READY
+14 else if missing = 0 then status <- TRANSFER
+15 else status <- PROCURE
+16 return moves, covered, missing, status
+\end{lstlisting}
+\end{algorithm}
+
+\textbf{Readiness check.} For an emergency, the readiness check runs Algorithm~\ref{alg:2} for every required supply and reports how many items are ready now and how many will be ready after transfers. It can carry out every planned move in one step; the plan is recalculated at the moment of execution, so it always reflects the stock that exists then. Items that transfers cannot cover become procurement requests for exactly the missing quantity.
+
+\textbf{Worked example (demonstration data).} The cyclone response at Cox's Bazar Relief Center needs 10,000 litres of drinking water and holds 7,500. The gap is 2,500. Khulna and Chattogram depots can give stock above their 2,000-litre reorder level, so the plan moves 500 litres from Khulna and 2,000 from Chattogram, earliest expiry first. Oral rehydration salts need 6,000 packs; transfers cover 5,000, so 400 packs are missing and a procurement request is raised for them. Table~\ref{tab:readiness} shows the whole response: 2 of 8 items (25\%) are ready now, 6 of 8 (75\%) after transfers, and two items need procurement.
+
+\needspace{12\baselineskip}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{230}{14}}>{\raggedright\arraybackslash}p{\colw{122}{14}}>{\raggedright\arraybackslash}p{\colw{101}{14}}>{\raggedright\arraybackslash}p{\colw{85}{14}}>{\raggedright\arraybackslash}p{\colw{123}{14}}>{\raggedright\arraybackslash}p{\colw{115}{14}}>{\raggedright\arraybackslash}p{\colw{224}{14}}}
+\caption{Readiness of the cyclone response (demonstration data)}\label{tab:readiness}\\
+\hline
+\rowcolor{headgray}\textbf{Supply} & \textbf{Required} & \textbf{At site} & \textbf{Gap} & \textbf{Covered by transfers} & \textbf{Missing} & \textbf{Status} \\ \hline
+\endfirsthead
+\multicolumn{7}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Supply} & \textbf{Required} & \textbf{At site} & \textbf{Gap} & \textbf{Covered by transfers} & \textbf{Missing} & \textbf{Status} \\ \hline
+\endhead
+Drinking water (litre) & 10,000 & 7,500 & 2,500 & 2,500 & 0 & Transfer needed \\ \hline
+First aid kit & 500 & 320 & 180 & 180 & 0 & Transfer needed \\ \hline
+Oral rehydration salts (pack) & 6,000 & 600 & 5,400 & 5,000 & 400 & Procurement needed \\ \hline
+Rice (kg) & 5,000 & 5,500 & 0 & 0 & 0 & Ready \\ \hline
+Blanket & 800 & 900 & 0 & 0 & 0 & Ready \\ \hline
+Dry food pack & 2,000 & 150 & 1,850 & 1,850 & 0 & Transfer needed \\ \hline
+Tarpaulin sheet & 1,400 & 120 & 1,280 & 740 & 540 & Procurement needed \\ \hline
+Hygiene kit & 300 & 0 & 300 & 300 & 0 & Transfer needed \\ \hline
+\end{longtable}
+}
+
+\section{Readiness-to-Delivery Pipeline}\label{sec:3.9}
+
+Figure~\ref{fig:pipeline} shows how the algorithms and roles fit together from the moment an emergency is recorded. Each required supply ends in one of three states. If enough is already at the response site, it is ready. If other sites can cover the gap without falling below their reorder levels, a Logistics Officer executes the transfer plan in one step. If not, a procurement request is raised for exactly the missing amount, ordered by a Procurement Officer, and booked into stock by an Inventory Manager when it arrives. Every path ends as usable stock at the response site, and each move is recorded in the audit trail.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig07.png}
+\caption{Readiness-to-delivery pipeline}\label{fig:pipeline}
+\end{figure}
+
+\section{Implementation}\label{sec:3.10}
+
+ERIMS is a Django project with six modules, each owning its tables, pages and rules (Table~\ref{tab:modules}).
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{200}{4}}>{\raggedright\arraybackslash}p{\colw{800}{4}}}
+\caption{Modules of ERIMS}\label{tab:modules}\\
+\hline
+\rowcolor{headgray}\textbf{Module} & \textbf{Responsibility} \\ \hline
+\endfirsthead
+\multicolumn{2}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Module} & \textbf{Responsibility} \\ \hline
+\endhead
+inventory & Sites, supplies, batches, transactions, stock services, alerts, map, CSV export \\ \hline
+emergencies & Emergencies, requirements, readiness check, transfer planning \\ \hline
+procurement & Purchase requests from shortfall to delivery \\ \hline
+accounts & Users, profiles, roles, sign-up and verification, history, admin tools, dashboards \\ \hline
+blog & Field updates, review workflow, threaded comments, bookmarks \\ \hline
+core & Public pages, files stored in PostgreSQL, notifications, milestones \\ \hline
+\end{longtable}
+}
+
+\textbf{Stock services.} All stock changes go through one service layer (inventory/\allowbreak{}services.py). Each function runs in a database transaction, checks its inputs, locks the batches it changes and writes the audit rows. Appendix~\ref{app:D} shows the transfer service as an example.
+
+\textbf{Access control.} Every page states the capability it needs, and one table in the code decides which roles hold each capability (Appendix~\ref{app:D}).
+
+\textbf{Sign-up and verification.} Each staff role must give work details that an admin can check, and the person remains a Community member until the request is approved. A single-use invite code, created by an admin for one role, approves the request at once; the invite is locked while it is used, so one code cannot be used twice. A profile shows more or less depending on who is looking: only the owner and admins see private details such as email, phone and staff ID.
+
+\textbf{Images and front end.} Profile pictures and uploaded letters are stored in PostgreSQL after being resized and re-encoded, which removes hidden metadata such as GPS location and rejects files that are not real images. Pages use Bootstrap 5; dashboards use Chart.js with different panels for each role; the map uses Leaflet with OpenStreetMap tiles. All pages work on phones and support a dark mode.
+
+\textbf{Deployment.} ERIMS is deployed on Render from its GitHub repository. A Blueprint file creates the PostgreSQL database and the web service together, and a Bash build script installs packages, runs migrations, creates the role groups and loads demonstration data. Secrets come from environment variables.
+
+\section{Testing and Validation}\label{sec:3.11}
+
+ERIMS was verified in three ways. First, 106 automated tests run against a real PostgreSQL database; each run creates a fresh test database, and all 106 tests pass (Table~\ref{tab:tests}). Second, every page (46 addresses) was opened as each of the 9 demonstration users and checked against the access rules: every page loaded for the roles allowed to see it and was refused for the others; pages were also checked at phone width and in dark mode. Third, the database rules were tested by running SQL directly in pgAdmin, outside the application, to confirm that the database itself refuses invalid changes. Selected test cases are in Appendix~\ref{app:D}.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{166}{8}}>{\raggedright\arraybackslash}p{\colw{250}{8}}>{\raggedright\arraybackslash}p{\colw{89}{8}}>{\raggedright\arraybackslash}p{\colw{496}{8}}}
+\caption{Automated tests by area}\label{tab:tests}\\
+\hline
+\rowcolor{headgray}\textbf{Area} & \textbf{File} & \textbf{Tests} & \textbf{What they cover} \\ \hline
+\endfirsthead
+\multicolumn{4}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Area} & \textbf{File} & \textbf{Tests} & \textbf{What they cover} \\ \hline
+\endhead
+Stock services & inventory/\allowbreak{}tests.py & 16 & Receive, dispatch, transfer, adjust, write-off; FEFO order; refusing negative or expired stock \\ \hline
+Stock pages & inventory/\allowbreak{}test\_\allowbreak{}views.py & 12 & Page access per role, forms, error messages, map, CSV export \\ \hline
+Transfer planning & emergencies/\allowbreak{}test\_\allowbreak{}planning.py & 12 & Algorithm~\ref{alg:2} on its own: expiry order, reorder protection, statuses \\ \hline
+Readiness and emergencies & emergencies/\allowbreak{}tests.py & 14 & Gap and plan, execution, coordinates, closed events, CSV \\ \hline
+Accounts & accounts/\allowbreak{}tests.py & 36 & Roles, sign-up, verification, invite codes, username rules, profiles, deletion \\ \hline
+Blog & blog/\allowbreak{}tests.py & 11 & Review workflow, threaded comments, notifications, bookmarks \\ \hline
+Procurement & procurement/\allowbreak{}tests.py & 5 & Raising from shortfalls, ordering, receiving into stock \\ \hline
+\textbf{Total} &  & \textbf{106} &  \\ \hline
+\end{longtable}
+}
+
+\section{Results}\label{sec:3.12}
+
+ERIMS was completed on 19 November 2026 and meets all 14 functional requirements. Table~\ref{tab:results} summarises what was delivered, and the figures below show the running system with its demonstration data. Further screenshots are in Appendix~\ref{app:C}.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{474}{4}}>{\raggedright\arraybackslash}p{\colw{526}{4}}}
+\caption{Summary of results}\label{tab:results}\\
+\hline
+\rowcolor{headgray}\textbf{Measure} & \textbf{Result} \\ \hline
+\endfirsthead
+\multicolumn{2}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Measure} & \textbf{Result} \\ \hline
+\endhead
+Modules (Django apps) & 6 \\ \hline
+Database tables (application) & 20 \\ \hline
+Integrity rules in the database & 14, including 1 PL/\allowbreak{}pgSQL trigger \\ \hline
+User roles & 7 (6 staff roles + Community member) \\ \hline
+Pages & about 40 \\ \hline
+Automated tests & 106, all passing \\ \hline
+Documented SQL queries & 14 \\ \hline
+Demonstration data & 5 sites, 12 supplies, 55 batches, 68 transactions, 2 emergencies \\ \hline
+Readiness of the demonstration cyclone response & 25\% ready now; 75\% after one-click transfers; 2 items sent to procurement \\ \hline
+\end{longtable}
+}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig08.png}
+\caption[Public home page]{\textbf{Public home page.} The animated hero map places the real demonstration sites on an outline of Bangladesh and draws supply routes towards the active emergency. Below it are live figures from the database, the latest field updates and the roles.}\label{fig:home}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig11.png}
+\caption[Inventory Manager's dashboard]{\textbf{Inventory Manager's dashboard.} Shared figures (sites, low stock, expiring batches, open procurement), readiness rings for each emergency, coverage per supply, stock health and expiry profile.}\label{fig:dashboard}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig12.png}
+\caption[Emergency readiness page]{\textbf{Emergency readiness page.} For the cyclone response: 25\% ready now, 75\% after transfers, 2 items needing procurement, with the transfer plan for each supply (earliest expiry first) and buttons to execute transfers or raise procurement.}\label{fig:readiness}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig13.png}
+\caption[Procurement request]{\textbf{Procurement request.} A request raised from a shortfall, as seen by a Procurement Officer, with the form to mark it as ordered.}\label{fig:procurement}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig14.png}
+\caption[Audit trail]{\textbf{Audit trail.} Every stock movement with its type, quantity, sites, emergency, reference and the user who made it.}\label{fig:audit}
+\end{figure}
+
+\section{Limitations}\label{sec:3.13}
+
+ERIMS should be read as a working demonstration, not as a finished product for the bank.
+
+\begin{itemize}
+  \item It runs on demonstration data only; no bank data was used.
+  \item It is not integrated with any system of the bank and is not deployed inside the bank.
+  \item Low-stock alerts check every supply at every site, including supplies a site never stocks; per-site reorder levels would remove this noise.
+  \item Notifications appear only inside the system; email or SMS alerts for coordinators would help during emergencies.
+  \item The transfer plan chooses by expiry date only; adding road distance or travel time between sites would improve it.
+  \item A Bangla language option would make the public site accessible to more users.
+\end{itemize}
+
+\section{Handover Summary}\label{sec:3.14}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{250}{4}}>{\raggedright\arraybackslash}p{\colw{750}{4}}}
+\caption{Handover summary}\label{tab:handover}\\
+\hline
+\rowcolor{headgray}\textbf{Item} & \textbf{Details} \\ \hline
+\endfirsthead
+\multicolumn{2}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Item} & \textbf{Details} \\ \hline
+\endhead
+Source code & \todo{GitHub link} \\ \hline
+Live system & \todo{Render link} \\ \hline
+Documentation & README.md; docs/\allowbreak{}er-diagram.md (full ER diagrams); docs/\allowbreak{}sql-queries.sql (14 documented SQL queries) \\ \hline
+Database setup & Create a PostgreSQL database and set its address in the environment file; run the migrations; load the demonstration data; run the 106 tests; start the server. The steps are in the README. \\ \hline
+Deployment & Render, using the Blueprint file (render.yaml) and the Bash build script (build.sh) \\ \hline
+Status & Completed on 19 November 2026; all 106 automated tests pass \\ \hline
+Demonstration logins & Not printed in this report; they can be provided separately \\ \hline
+Future development & The improvements listed in Section~\ref{sec:3.13} \\ \hline
+\end{longtable}
+}

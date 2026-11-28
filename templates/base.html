@@ -1,65 +1,110 @@
-{% load static %}<!doctype html>
-<html lang="en">
+{% load static erims %}<!doctype html>
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ERIMS{% endblock %} · ERIMS</title>
+  <script>try{var t=localStorage.getItem("erims-theme");if(t)document.documentElement.setAttribute("data-bs-theme",t);}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Public+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/erims.css' %}" rel="stylesheet">
+  {% block head %}{% endblock %}
 </head>
-<body>
-  {% if user.is_authenticated %}
-  <nav class="navbar navbar-expand-lg navbar-dark erims-nav">
-    <div class="container-fluid">
-      <a class="navbar-brand fw-semibold" href="{% url 'home' %}">ERIMS</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
-              aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="nav">
-        <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'stock_overview' %}">Stock</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'alerts' %}">Alerts</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'transactions' %}">Transactions</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'emergency_list' %}">Emergencies</a></li>
-          {% if is_admin_role or is_manager_role %}
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Stock actions</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="{% url 'receive_stock' %}">Receive</a></li>
-              <li><a class="dropdown-item" href="{% url 'dispatch_stock' %}">Dispatch</a></li>
-              <li><a class="dropdown-item" href="{% url 'transfer_stock' %}">Transfer</a></li>
-              <li><a class="dropdown-item" href="{% url 'adjust_stock' %}">Adjust after count</a></li>
-              <li><a class="dropdown-item" href="{% url 'write_off_stock' %}">Write off</a></li>
-            </ul>
-          </li>
-          {% endif %}
-          {% if user.is_staff %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Admin</a></li>
-          {% endif %}
-        </ul>
-        <span class="navbar-text me-3 small">
-          {{ user.get_full_name|default:user.username }}
-          <span class="badge text-bg-light ms-1">{{ user_role|default:"No role" }}</span>
-        </span>
-        <form method="post" action="{% url 'logout' %}" class="d-inline">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
-        </form>
+<body class="app-body">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main menu">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 22 16 6l12 16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><path d="M9 26h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>
+      <span class="brand-text">ERIMS</span>
+    </a>
+    <nav class="side-nav">
+      <a class="side-link {% active 'dashboard' %}" href="{% url 'dashboard' %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      {% if caps.view_stock %}
+      <a class="side-link {% active 'stock_map' %}" href="{% url 'stock_map' %}"><i class="bi bi-map"></i>Map</a>
+      <div class="side-group">Inventory</div>
+      <a class="side-link {% active 'stock_overview' 'supply_detail' %}" href="{% url 'stock_overview' %}"><i class="bi bi-box-seam"></i>Stock</a>
+      <a class="side-link {% active 'alerts' %}" href="{% url 'alerts' %}"><i class="bi bi-exclamation-triangle"></i>Alerts</a>
+      <a class="side-link {% active 'transactions' %}" href="{% url 'transactions' %}"><i class="bi bi-journal-text"></i>Transactions</a>
+      {% if caps.edit_stock or caps.move_stock %}
+      <details class="side-details" {% if request.resolver_match.url_name in "receive_stock dispatch_stock transfer_stock adjust_stock write_off_stock" %}open{% endif %}>
+        <summary class="side-link"><i class="bi bi-arrow-left-right"></i>Stock actions</summary>
+        {% if caps.edit_stock %}<a class="side-sublink {% active 'receive_stock' %}" href="{% url 'receive_stock' %}">Receive</a>{% endif %}
+        {% if caps.move_stock %}<a class="side-sublink {% active 'transfer_stock' %}" href="{% url 'transfer_stock' %}">Transfer</a>
+        <a class="side-sublink {% active 'dispatch_stock' %}" href="{% url 'dispatch_stock' %}">Dispatch</a>{% endif %}
+        {% if caps.edit_stock %}<a class="side-sublink {% active 'adjust_stock' %}" href="{% url 'adjust_stock' %}">Adjust after count</a>
+        <a class="side-sublink {% active 'write_off_stock' %}" href="{% url 'write_off_stock' %}">Write off</a>{% endif %}
+      </details>
+      {% endif %}
+      <div class="side-group">Response</div>
+      <a class="side-link {% active 'emergency_list' 'emergency_detail' 'emergency_create' 'emergency_edit' %}" href="{% url 'emergency_list' %}"><i class="bi bi-tornado"></i>Emergencies</a>
+      <a class="side-link {% active 'procurement_list' 'procurement_detail' 'procurement_create' %}" href="{% url 'procurement_list' %}"><i class="bi bi-cart3"></i>Procurement</a>
+      {% endif %}
+      <div class="side-group">Community</div>
+      <a class="side-link" href="{% url 'post_list' %}"><i class="bi bi-newspaper"></i>Field updates</a>
+      {% if caps.write_blog %}<a class="side-link {% active 'my_posts' 'post_create' 'post_edit' %}" href="{% url 'my_posts' %}"><i class="bi bi-pencil-square"></i>My posts</a>{% endif %}
+      <a class="side-link {% active 'saved_posts' %}" href="{% url 'saved_posts' %}"><i class="bi bi-bookmark"></i>Saved posts</a>
+      {% if caps.manage_users %}
+      <div class="side-group">Admin</div>
+      <a class="side-link {% active 'access_requests' 'access_request_detail' %}" href="{% url 'access_requests' %}"><i class="bi bi-person-check"></i>Access requests</a>
+      <a class="side-link {% active 'invite_codes' %}" href="{% url 'invite_codes' %}"><i class="bi bi-ticket-perforated"></i>Invite codes</a>
+      <a class="side-link {% active 'user_list' %}" href="{% url 'user_list' %}"><i class="bi bi-people"></i>Users</a>
+      <a class="side-link {% active 'moderation' %}" href="{% url 'moderation' %}"><i class="bi bi-check2-square"></i>Post review</a>
+      <a class="side-link {% active 'activity_log' %}" href="{% url 'activity_log' %}"><i class="bi bi-clock-history"></i>Activity log</a>
+      {% if user.is_staff %}<a class="side-link" href="{% url 'admin:index' %}"><i class="bi bi-database-gear"></i>Django Admin</a>{% endif %}
+      {% endif %}
+    </nav>
+    <a class="side-public" href="{% url 'home' %}"><i class="bi bi-box-arrow-up-left"></i>Public site</a>
+  </aside>
+  <div class="sidebar-scrim" data-close-sidebar></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn d-lg-none" type="button" data-open-sidebar aria-label="Open menu" aria-controls="sidebar"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">{% block page_kicker %}{% endblock %}</div>
+      <div class="topbar-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark mode"><i class="bi bi-moon-stars"></i></button>
+        <div class="dropdown">
+          <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+            <i class="bi bi-bell"></i>{% if unread_count %}<span class="bell-dot">{{ unread_count }}</span>{% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end notif-menu">
+            <div class="notif-head"><strong>Notifications</strong>
+              {% if unread_count %}<form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-link btn-sm p-0">Mark all read</button></form>{% endif %}
+            </div>
+            {% for n in recent_notifications %}
+            <a class="notif-item {% if not n.is_read %}is-unread{% endif %}" href="{% url 'notification_open' n.pk %}">
+              <span>{{ n.message }}</span><small>{{ n.created_at|timesince }} ago</small>
+            </a>
+            {% empty %}<div class="notif-empty">You're all caught up.</div>{% endfor %}
+            <a class="notif-all" href="{% url 'notifications' %}">See all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            {% avatar user 32 %}<span class="user-chip-text"><span>{{ user|display_name }}</span><small>{{ user_role_label }}</small></span><i class="bi bi-chevron-down small"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'profile_detail' user.username %}">My profile</a></li>
+            <li><a class="dropdown-item" href="{% url 'profile_edit' %}">Edit profile</a></li>
+            <li><a class="dropdown-item" href="{% url 'password_change' %}">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">Sign out</button></form></li>
+          </ul>
+        </div>
       </div>
-    </div>
-  </nav>
-  {% endif %}
-
-  <main class="container py-4">
-    {% for message in messages %}
-      <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
-    {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  {% block scripts %}{% endblock %}
+    </header>
+    <main id="main" class="app-content">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

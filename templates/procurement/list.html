@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Procurement{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Procurement</h1><p>What transfers can't cover gets bought. Requests move from open, to ordered, to received into stock.</p></div>
+  <div class="actions">{% if caps.raise_procurement %}<a class="btn btn-primary" href="{% url 'procurement_create' %}"><i class="bi bi-plus-lg"></i> Raise a request</a>{% endif %}</div></div>
+<div class="chip-row mb-3">
+  <a class="chip {% if selected == 'live' %}is-active{% endif %}" href="?status=live">Open and ordered ({{ live_count }})</a>
+  {% for v, l in statuses %}<a class="chip {% if selected == v %}is-active{% endif %}" href="?status={{ v }}">{{ l }} ({{ counts|get_item:v|default:0 }})</a>{% endfor %}
+  <a class="chip {% if selected == 'all' %}is-active{% endif %}" href="?status=all">All</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th>Ref.</th><th>Supply</th><th class="text-end">Qty</th><th>Deliver to</th><th>Emergency</th><th>Priority</th><th>Needed by</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in requests %}
+  <tr>
+    <td><a href="{% url 'procurement_detail' r.pk %}"><strong>{{ r.reference }}</strong></a></td>
+    <td>{{ r.supply.name }}</td><td class="text-end">{{ r.quantity }} <small class="text-muted">{{ r.supply.get_unit_display }}</small></td>
+    <td>{{ r.deliver_to.name }}</td>
+    <td class="small">{% if r.emergency_event %}<a href="{% url 'emergency_detail' r.emergency_event.pk %}">{{ r.emergency_event.name|truncatechars:30 }}</a>{% else %}—{% endif %}</td>
+    <td>{{ r.get_priority_display }}</td>
+    <td class="small">{{ r.needed_by|date:"j M Y"|default:"—" }}</td>
+    <td><span class="status-pill status-{{ r.status }}">{{ r.get_status_display }}</span></td>
+  </tr>
+  {% empty %}<tr><td colspan="8"><div class="empty-state"><i class="bi bi-cart"></i>No requests here.</div></td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

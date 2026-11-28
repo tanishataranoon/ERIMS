@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Activity log</h1><p>Sign-ins, failed sign-ins, profile changes, role decisions and data exports. Stock movements have their own log under Transactions.</p></div></div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4"><select name="action" class="form-select"><option value="">All actions</option>{% for v, l in actions %}<option value="{{ v }}" {% if selected_action == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-5"><input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search username or detail"></div>
+  <div class="col-md-3 d-grid"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th><th>Affected user</th><th>IP address</th></tr></thead>
+  <tbody>
+  {% for a in page %}
+    <tr>
+      <td class="small text-nowrap">{{ a.created_at|date:"j M Y, H:i" }}</td>
+      <td>{% if a.user %}<a href="{% url 'profile_detail' a.user.username %}">@{{ a.user.username }}</a>{% else %}<span class="text-muted">unknown</span>{% endif %}</td>
+      <td><span class="status-pill {% if a.action == 'SIGN_IN_FAILED' or a.action == 'ROLE_REJECTED' or a.action == 'ACCOUNT_DELETED' %}status-bad{% elif a.action == 'ROLE_APPROVED' %}status-good{% endif %}">{{ a.get_action_display }}</span></td>
+      <td class="small">{{ a.detail|default:"" }}</td>
+      <td class="small">{% if a.target_user %}@{{ a.target_user.username }}{% endif %}</td>
+      <td class="small text-muted">{{ a.ip_address|default:"" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6"><div class="empty-state">Nothing logged yet.</div></td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% include "partials/pagination.html" %}
+</div>
+{% endblock %}

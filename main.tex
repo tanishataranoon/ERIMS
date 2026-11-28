@@ -1,0 +1,169 @@
+% =====================================================================
+%  Industrial Training Report - Data Center and Network Department
+%  Bank version: Industrial Training Report, Janata Bank PLC.
+%  Compile with pdfLaTeX + BibTeX (Overleaf default).
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+% ---------------------------------------------------------------------
+%  REPORT INFORMATION -- edit only this block; it fills the cover page,
+%  the declaration and the certification page automatically.
+% ---------------------------------------------------------------------
+\newcommand{\BankName}{Janata Bank PLC}
+\newcommand{\ReportTitle}{Industrial Training Report}
+\newcommand{\ReportSubtitle}{Data Center and Network Department, Head Office}
+\newcommand{\ProjectTitle}{ERIMS: Emergency Resource and Inventory Management System}
+\newcommand{\StudentName}{Name of the Student}
+\newcommand{\RegNo}{22201XXX}
+\newcommand{\University}{Department of Computer Science and Engineering, University of Asia Pacific}
+\newcommand{\Designation}{Intern}
+\newcommand{\InternStart}{3 September 2026}
+\newcommand{\InternEnd}{3 December 2026}
+\newcommand{\InternWeeks}{13}
+\newcommand{\WorkingDays}{64}
+\newcommand{\IndustrySupervisor}{Md. Golam Mohi Uddin}
+\newcommand{\IndustrySupervisorDesig}{Principal Officer}
+\newcommand{\SubmissionMonth}{December 2026}
+% ---------------------------------------------------------------------
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{setspace}
+\setstretch{1.25}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage{chngcntr}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\emergencystretch=3em
+\newcommand{\todo}[1]{\colorbox{yellow}{\strut[#1]}}
+\definecolor{headgray}{gray}{0.90}
+\definecolor{codegray}{gray}{0.96}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\colw}[2]{\dimexpr(\linewidth-#2\tabcolsep)*#1/1000-1pt\relax}
+
+% captions: tables above, figures below, numbered by chapter
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+\captionsetup[table]{position=above,skip=6pt}
+\captionsetup[figure]{position=below,skip=6pt}
+\AtBeginDocument{\counterwithin{lstlisting}{chapter}}
+\renewcommand{\lstlistingname}{Listing}
+
+% code listings
+\lstdefinestyle{base}{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codegray},
+  frame=single,rulecolor=\color{black!30},breaklines=true,breakatwhitespace=false,
+  showstringspaces=false,columns=fullflexible,keepspaces=true,xleftmargin=4pt,xrightmargin=4pt,
+  aboveskip=8pt,belowskip=8pt,captionpos=t}
+\lstset{style=base}
+\lstdefinestyle{pseudo}{style=base,literate={<-}{{$\leftarrow$}}1}
+
+% algorithm float (numbered 1, 2, 3 across the report)
+\floatstyle{plaintop}
+\newfloat{algorithm}{H}{loa}
+\floatname{algorithm}{Algorithm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+
+\begin{document}
+
+% ------------------------------ COVER PAGE ------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\singlespacing
+\centering
+\includegraphics[width=\textwidth]{images/jb_banner.jpg}\\[3.2em]
+{\LARGE\bfseries \ReportTitle}\\[0.6em]
+{\large \ReportSubtitle}\\[0.2em]
+{\large \BankName}\\[2.2em]
+\rule{\linewidth}{0.8pt}\\[0.8em]
+{\Large\bfseries \ProjectTitle}\\[0.8em]
+\rule{\linewidth}{0.8pt}\\[2.5em]
+Submitted by\\[4pt]
+{\Large\bfseries \StudentName}\\[2pt]
+\University\\
+Registration No.: \RegNo\\[2em]
+\begin{tabular}{@{}r@{\hspace{8pt}}p{0.6\linewidth}@{}}
+\textbf{Training period:} & \InternStart\ -- \InternEnd\ (\InternWeeks\ weeks)\\
+\textbf{Supervisor:} & \IndustrySupervisor, \IndustrySupervisorDesig, Data Center and Network Department\\
+\end{tabular}
+\vfill
+{\bfseries \SubmissionMonth}
+\end{titlepage}
+
+% --------------------------- FRONT MATTER -------------------------------
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration and Certification}
+I, \StudentName, Registration No.\ \RegNo, declare that this report is my own work and is based on the training I completed in the Data Center and Network Department of \BankName\ from \InternStart\ to \InternEnd. ERIMS was developed on demonstration data only. No confidential information, data or documents of the bank are included in this report.
+
+\vspace{1.2cm}
+\noindent\begin{tabular}{@{}l}
+\rule{6cm}{0.4pt}\\
+\StudentName\\[0.8em]
+Date: \rule{4cm}{0.4pt}
+\end{tabular}
+
+\clearpage
+\chapter*{Certification by the Supervisor}
+This is to certify that \StudentName, a student of the \University, completed industrial training as \Designation\ in the Data Center and Network Department of \BankName\ from \InternStart\ to \InternEnd\ under my supervision. The work described in this report is a true account of the tasks performed during the training.
+
+\vspace{1.2cm}
+\noindent\begin{tabular}{@{}l}
+\rule{6cm}{0.4pt}\\
+Signature and official seal\\[0.8em]
+\IndustrySupervisor\\
+\IndustrySupervisorDesig\\
+Data Center and Network Department, \BankName\\[0.8em]
+Date: \rule{4cm}{0.4pt}
+\end{tabular}
+
+\clearpage
+\input{frontmatter/acknowledgements}
+\clearpage
+\input{frontmatter/summary}
+\clearpage
+
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\clearpage
+\input{frontmatter/abbreviations}
+
+% ----------------------------- MAIN MATTER ------------------------------
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/ch1}
+\input{chapters/ch2}
+\input{chapters/ch3}
+\input{chapters/ch4}
+\input{chapters/ch5}
+
+\input{chapters/appendices}
+
+\end{document}

@@ -1,39 +1,34 @@
 {% extends "base.html" %}
+{% load erims %}
 {% block title %}{{ event.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="page-header">
   <div>
-    <h1 class="h4 mb-1">{{ event.name }}</h1>
-    <div class="text-muted small">
-      {{ event.get_event_type_display }} · severity {{ event.get_severity_display }} · {{ event.get_status_display }} ·
-      supplies needed at <strong>{{ event.response_location.name }}</strong> · started {{ event.start_date|date:"d M Y" }}
-    </div>
-    {% if event.description %}<p class="small mt-2 mb-0">{{ event.description }}</p>{% endif %}
+    <h1>{{ event.name }}</h1>
+    <p>{{ event.get_event_type_display }}, {{ event.get_severity_display|lower }} severity, {{ event.get_status_display|lower }}. Supplies gather at <strong>{{ event.response_location.name }}</strong>{% if event.affected_area %}; affected: {{ event.affected_area }}{% endif %}. Started {{ event.start_date|date:"j M Y" }}.</p>
+    {% if event.description %}<p class="small mt-1">{{ event.description }}</p>{% endif %}
   </div>
-  <div class="d-flex gap-2">
-    {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'emergency_edit' event.pk %}">Edit</a>{% endif %}
+  <div class="actions">
+    {% if can_edit_event %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'emergency_edit' event.pk %}">Edit</a>{% endif %}
+    {% if caps.export %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'emergency_export' event.pk %}"><i class="bi bi-download"></i> CSV</a>{% endif %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'emergency_list' %}">All emergencies</a>
   </div>
 </div>
 
-<div class="row g-3 mb-3">
-  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Ready now</div><div class="stat-value">{{ report.pct_now }}%</div>
-    <div class="small text-muted">{{ report.ready_now }} of {{ report.total }} items</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Ready after transfers</div><div class="stat-value">{{ report.pct_after }}%</div>
-    <div class="small text-muted">{{ report.ready_after }} of {{ report.total }} items</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body">
-    <div class="stat-label">Needs procurement</div><div class="stat-value">{{ report.needs_procurement }}</div>
-    <div class="small text-muted">items transfers cannot cover</div></div></div></div>
-  <div class="col-6 col-md-3 d-flex align-items-stretch">
+<div class="stats">
+  <div class="stat is-good"><div class="stat-label">Ready now</div><div class="stat-value">{{ report.pct_now }}%</div><div class="stat-note">{{ report.ready_now }} of {{ report.total }} items</div></div>
+  <div class="stat is-warn"><div class="stat-label">Ready after transfers</div><div class="stat-value">{{ report.pct_after }}%</div><div class="stat-note">{{ report.ready_after }} of {{ report.total }} items</div></div>
+  <div class="stat {% if report.needs_procurement %}is-bad{% endif %}"><div class="stat-label">Needs buying</div><div class="stat-value">{{ report.needs_procurement }}</div><div class="stat-note">items transfers can't cover</div></div>
+  <div class="stat d-flex flex-column gap-2 justify-content-center">
     {% if can_execute %}
-    <form method="post" action="{% url 'emergency_execute' event.pk %}" class="w-100"
-          onsubmit="return confirm('Carry out all planned transfers to {{ event.response_location.name|escapejs }}?');">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-primary w-100 h-100">Execute planned transfers</button>
-    </form>
+    <form method="post" action="{% url 'emergency_execute' event.pk %}" onsubmit="return confirm('Carry out all planned transfers to {{ event.response_location.name|escapejs }}?');">
+      {% csrf_token %}<button type="submit" class="btn btn-primary w-100">Execute planned transfers</button></form>
     {% endif %}
+    {% if can_procure %}
+    <form method="post" action="{% url 'procurement_from_event' event.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger w-100">Raise procurement for shortfalls</button></form>
+    {% endif %}
+    {% if not can_execute and not can_procure %}<span class="small text-muted">{% if report.has_transfers %}Logistics officers and inventory managers carry out the transfer plan.{% else %}No transfers to make right now.{% endif %}</span>{% endif %}
   </div>
 </div>
 
@@ -75,45 +70,79 @@
 </div>
 
 <div class="row g-3">
-  <div class="col-lg-7">
+  <div class="col-lg-7 d-grid gap-3" style="align-content:start">
+    {% if map_data.event or map_data.hub %}
+    <div class="card"><div class="card-header">Where</div><div class="card-body p-2"><div id="eventMap" class="map-frame small"></div></div></div>
+    {% endif %}
     {% if report.total %}
     <div class="card"><div class="card-header bg-white fw-semibold">Coverage per item (% of requirement)</div>
-      <div class="card-body"><canvas id="coverageChart" height="130"></canvas></div></div>
+      <div class="card-body"><div class="chart-box tall"><canvas id="coverageChart"></canvas></div></div></div>
     {% endif %}
   </div>
+  <div class="col-lg-5 d-grid gap-3" style="align-content:start">
+    <div class="card"><div class="card-header d-flex justify-content-between">Procurement for this emergency <a class="small" href="{% url 'procurement_list' %}">All</a></div>
+      <ul class="list-group list-group-flush">
+        {% for p in procurement %}<li class="list-group-item bg-transparent d-flex justify-content-between"><span><a href="{% url 'procurement_detail' p.pk %}">{{ p.reference }}</a> {{ p.quantity }} × {{ p.supply.name }}</span><span class="status-pill status-{{ p.status }}">{{ p.get_status_display }}</span></li>
+        {% empty %}<li class="list-group-item bg-transparent text-muted small">No procurement requests yet.</li>{% endfor %}
+      </ul></div>
   {% if can_edit %}
-  <div class="col-lg-5">
     <div class="card"><div class="card-header bg-white fw-semibold">Add a requirement</div>
       <div class="card-body">
         <form method="post" action="{% url 'requirement_add' event.pk %}">
           {% csrf_token %}
           {% include "partials/form.html" with form=requirement_form %}
-          <button type="submit" class="btn btn-primary">Add</button>
+          <button type="submit" class="btn btn-primary">Add requirement</button>
         </form>
       </div></div>
-  </div>
   {% endif %}
+  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+{{ map_data|json_script:"map-data" }}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("map-data").textContent);
+  var el = document.getElementById("eventMap");
+  if (!el) return;
+  var map = L.map(el, { scrollWheelZoom: false });
+  erimsTiles(map);
+  var pts = [];
+  if (d.hub) { L.marker([d.hub.lat, d.hub.lng]).addTo(map).bindTooltip("Response site: " + d.hub.name); pts.push([d.hub.lat, d.hub.lng]); }
+  if (d.event) {
+    L.marker([d.event.lat, d.event.lng], { icon: L.divIcon({ className: "", html: '<div class="map-storm"><i class="bi bi-tornado"></i></div>', iconSize: [34, 34], iconAnchor: [17, 17] }) })
+      .addTo(map).bindTooltip("Emergency: " + d.event.name);
+    pts.push([d.event.lat, d.event.lng]);
+  }
+  if (pts.length === 2) L.polyline(pts, { color: "#f2a900", weight: 3, dashArray: "6 8" }).addTo(map);
+  if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40] }); else map.setView(pts[0], 9);
+})();
+</script>
 {% if report.total %}
 {{ chart_data|json_script:"chart-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
+  window.erimsRenderCharts = function () {
+  erimsChartDefaults();
+  var c = erimsColors();
+  if (window._cov) window._cov.destroy();
   const d = JSON.parse(document.getElementById("chart-data").textContent);
-  new Chart(document.getElementById("coverageChart"), {
+  window._cov = new Chart(document.getElementById("coverageChart"), {
     type: "bar",
     data: {
       labels: d.labels,
       datasets: [
-        {label: "Available here", data: d.ready, backgroundColor: "#198754"},
-        {label: "Covered by transfer", data: d.transfer, backgroundColor: "#ffc107"},
-        {label: "Still missing", data: d.missing, backgroundColor: "#dc3545"}
+        {label: "Available here", data: d.ready, backgroundColor: c.good, borderRadius: 3},
+        {label: "Covered by transfer", data: d.transfer, backgroundColor: c.signal, borderRadius: 3},
+        {label: "Still missing", data: d.missing, backgroundColor: c.bad, borderRadius: 3}
       ]
     },
-    options: {indexAxis: "y", scales: {x: {stacked: true, max: 100, ticks: {callback: v => v + "%"}}, y: {stacked: true}}}
+    options: {indexAxis: "y", plugins: {legend: {position: "bottom"}}, scales: {x: {stacked: true, max: 100, ticks: {callback: v => v + "%"}}, y: {stacked: true, grid: {display: false}}}}
   });
+  };
+  erimsRenderCharts();
 </script>
 {% endif %}
 {% endblock %}

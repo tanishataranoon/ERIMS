@@ -1,0 +1,39 @@
+{% load erims %}
+<div class="comment depth-{{ comment.depth }}" id="comment-{{ comment.pk }}">
+  {% avatar comment.author 34 %}
+  <div class="comment-body">
+    <div class="comment-meta">
+      {% if comment.author and not comment.author.is_deleted %}<a href="{% url 'profile_detail' comment.author.username %}">{{ comment.author|display_name }}</a>{% else %}<span>Deleted user</span>{% endif %}
+      {% if comment.author_id == post.author_id %}<span class="is-author-tag">Author</span>{% endif %}
+      {% if comment.author %}{% role_badge comment.author %}{% endif %}
+      <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|timesince }} ago</time>
+      {% if comment.was_edited and not comment.is_removed %}<span class="edited">edited</span>{% endif %}
+    </div>
+    {% if comment.is_removed %}<p class="comment-text removed">This comment was removed.</p>
+    {% else %}<p class="comment-text">{{ comment.body }}</p>{% endif %}
+    {% if not comment.is_removed %}
+    <div class="comment-actions">
+      {% if can_comment %}
+      <details><summary>Reply</summary>
+        <form method="post" action="{% url 'comment_add' post.slug %}" class="inline-form">
+          {% csrf_token %}<input type="hidden" name="parent_id" value="{{ comment.pk }}">
+          <textarea name="body" rows="2" class="form-control mb-2" required aria-label="Reply to {{ comment.author|display_name }}" placeholder="Reply to {{ comment.author|display_name }}"></textarea>
+          <button class="btn btn-sm btn-primary">Post reply</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if user.is_authenticated and comment.author_id == user.pk %}
+      <details><summary>Edit</summary>
+        <form method="post" action="{% url 'comment_edit' comment.pk %}" class="inline-form">
+          {% csrf_token %}<textarea name="body" rows="2" class="form-control mb-2" aria-label="Edit comment">{{ comment.body }}</textarea>
+          <button class="btn btn-sm btn-primary">Save changes</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if user.is_authenticated and comment.author_id == user.pk or can_moderate %}
+      <form method="post" action="{% url 'comment_delete' comment.pk %}" onsubmit="return confirm('Remove this comment?');">{% csrf_token %}<button>Remove</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>

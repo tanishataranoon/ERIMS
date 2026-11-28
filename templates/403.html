@@ -1,0 +1,9 @@
+{% extends "public/base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<section class="pub-section"><div class="pub-wrap narrow">
+  <h1 class="page-title">Your role can't open this page</h1>
+  <p class="lede">Each role sees only the tools it needs. If you need this, ask an admin to change your role.</p>
+  <a class="btn btn-signal" href="{% url 'dashboard' %}">Back to the dashboard</a>
+</div></section>
+{% endblock %}

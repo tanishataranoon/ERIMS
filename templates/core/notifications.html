@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Notifications</h1></div>
+  <div class="actions"><form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}<button class="btn btn-outline-secondary">Mark all read</button></form></div></div>
+<div class="card"><ul class="list-group list-group-flush">
+  {% for n in items %}
+  <li class="list-group-item d-flex gap-3 align-items-start bg-transparent {% if not n.is_read %}fw-semibold{% endif %}">
+    {% if n.actor %}{% avatar n.actor 32 %}{% else %}<span class="avatar avatar-initials tone-5" style="width:32px;height:32px;font-size:12px">E</span>{% endif %}
+    <div class="flex-grow-1"><a href="{% url 'notification_open' n.pk %}" class="text-decoration-none" style="color:var(--text)">{{ n.message }}</a>
+      <div class="small text-muted fw-normal">{{ n.get_verb_display }}, {{ n.created_at|timesince }} ago</div></div>
+    {% if not n.is_read %}<span class="status-pill status-warn">New</span>{% endif %}
+  </li>
+  {% empty %}<li class="list-group-item bg-transparent"><div class="empty-state"><i class="bi bi-bell"></i>No notifications yet.</div></li>{% endfor %}
+</ul></div>
+{% endblock %}

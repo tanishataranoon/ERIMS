@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Dashboard{% endblock %}
+{% block page_kicker %}Dashboard{% endblock %}
+{% block content %}
+<div class="hello">
+  <div>
+    <h1>Good to see you, {{ user|display_name }}</h1>
+    <p>Signed in as {{ user_role_label }}. {% now "l j F Y" %}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if caps.edit_stock %}<a class="btn btn-primary" href="{% url 'receive_stock' %}"><i class="bi bi-box-arrow-in-down"></i> Receive stock</a>{% endif %}
+    {% if caps.move_stock %}<a class="btn btn-outline-primary" href="{% url 'transfer_stock' %}">Transfer</a>{% endif %}
+    {% if caps.manage_emergencies %}<a class="btn btn-primary" href="{% url 'emergency_create' %}"><i class="bi bi-plus-lg"></i> New emergency</a>{% endif %}
+    {% if caps.manage_procurement %}<a class="btn btn-outline-primary" href="{% url 'procurement_list' %}">Procurement queue</a>{% endif %}
+    {% if role == R.ANALYST %}<a class="btn btn-outline-primary" href="{% url 'export_transactions' %}"><i class="bi bi-download"></i> Export transactions</a>{% endif %}
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat" href="{% url 'stock_map' %}"><div class="stat-label">Active sites</div><div class="stat-value">{{ location_count }}</div><div class="stat-note">{{ supply_count }} supply types</div></a>
+  <a class="stat {% if low_stock_count %}is-warn{% endif %}" href="{% url 'alerts' %}"><div class="stat-label">Below reorder level</div><div class="stat-value">{{ low_stock_count }}</div><div class="stat-note">site and supply pairs</div></a>
+  <a class="stat {% if expiring_count %}is-warn{% endif %}" href="{% url 'alerts' %}"><div class="stat-label">Expiring in {{ warning_days }} days</div><div class="stat-value">{{ expiring_count }}</div><div class="stat-note">{% if expired_count %}{{ expired_count }} already expired{% else %}batches{% endif %}</div></a>
+  <a class="stat {% if open_procurement %}is-bad{% endif %}" href="{% url 'procurement_list' %}"><div class="stat-label">Open procurement</div><div class="stat-value">{{ open_procurement }}</div><div class="stat-note">requests not yet received</div></a>
+</div>
+
+<div class="dash-grid">
+  {# ---------------- Emergencies: everyone ---------------- #}
+  <section class="panel span-7">
+    <div class="panel-head"><h2 class="panel-title">Emergency readiness</h2><a href="{% url 'emergency_list' %}">All emergencies</a></div>
+    <div class="panel-body">
+      {% for report in reports %}
+      <div class="event-row">
+        <div class="ring" style="--p:{{ report.pct_now }};--p2:{{ report.pct_after }}" role="img" aria-label="{{ report.pct_now }}% ready now, {{ report.pct_after }}% after transfers"><span>{{ report.pct_now }}%</span></div>
+        <div class="info">
+          <a href="{% url 'emergency_detail' report.event.pk %}">{{ report.event.name }}</a>
+          <div class="small text-muted">{{ report.event.get_status_display }}, {{ report.event.get_severity_display|lower }} severity. Supplies gather at {{ report.event.response_location.name }}.</div>
+          <div class="small mt-1">{{ report.ready_now }} of {{ report.total }} items ready now, {{ report.pct_after }}% after transfers{% if report.needs_procurement %}, <span style="color:var(--bad)">{{ report.needs_procurement }} need buying</span>{% endif %}.</div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state"><i class="bi bi-cloud-sun"></i>No open emergencies.{% if caps.manage_emergencies %} <a href="{% url 'emergency_create' %}">Record one</a>{% endif %}</div>
+      {% endfor %}
+      {% if reports %}<div class="legend mt-2"><span><i style="background:var(--good)"></i>Ready now</span><span><i style="background:var(--signal)"></i>Ready after transfers</span><span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>Still missing</span></div>{% endif %}
+    </div>
+  </section>
+
+  <section class="panel span-5">
+    <div class="panel-head"><h2 class="panel-title">{% if chart_report %}Coverage: {{ chart_report.event.name|truncatechars:34 }}{% else %}Coverage{% endif %}</h2></div>
+    <div class="panel-body">{% if chart_data and chart_data.labels %}<div class="chart-box tall"><canvas id="coverageChart" aria-label="Coverage per supply"></canvas></div>{% else %}<div class="empty-state">Add requirements to an emergency to see coverage.</div>{% endif %}</div>
+  </section>
+
+  {# ---------------- Admin ---------------- #}
+  {% if role == R.ADMIN %}
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">Waiting for you</h2></div>
+    <div class="panel-body">
+      <ul class="panel-list">
+        {% for r in pending_requests %}<li><span>{% avatar r.user 24 %} @{{ r.user.username }} wants <strong>{{ r.get_role_display }}</strong></span><a class="btn btn-sm btn-primary" href="{% url 'access_request_detail' r.pk %}">Review</a></li>{% endfor %}
+        {% for p in pending_posts %}<li><span>Post: “{{ p.title|truncatechars:34 }}”</span><a class="btn btn-sm btn-outline-primary" href="{{ p.get_absolute_url }}">Review</a></li>{% endfor %}
+        {% if not pending_requests and not pending_posts %}<li class="text-muted">No access requests or posts to review.</li>{% endif %}
+      </ul>
+    </div>
+  </section>
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">People by role</h2><a href="{% url 'user_list' %}">Users</a></div>
+    <div class="panel-body"><div class="chart-box"><canvas id="usersChart" aria-label="Users by role"></canvas></div></div>
+  </section>
+  {% endif %}
+
+  {# ---------------- Stock health ---------------- #}
+  {% if health %}
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">Stock health</h2><a href="{% url 'alerts' %}">Alerts</a></div>
+    <div class="panel-body"><div class="chart-box"><canvas id="healthChart" aria-label="Stock health"></canvas></div>
+      <p class="small text-muted mt-2 mb-0">Each site and supply pair, compared with the supply's reorder level.</p></div>
+  </section>
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">When usable stock expires</h2></div>
+    <div class="panel-body"><div class="chart-box"><canvas id="expiryChart" aria-label="Batches by time to expiry"></canvas></div>
+      <p class="small text-muted mt-2 mb-0">Number of batches. Dispatches always use the earliest first.</p></div>
+  </section>
+  {% if role != R.ADMIN %}
+  <section class="panel span-4">
+    <div class="panel-head"><h2 class="panel-title">Lowest stock</h2><a href="{% url 'alerts' %}">All</a></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for r in low_rows %}<li><span>{{ r.supply.name }}<br><small class="text-muted">{{ r.location.name }}</small></span><span class="text-nowrap"><strong>{{ r.quantity }}</strong> <small class="text-muted">/ {{ r.reorder_level }}</small></span></li>
+      {% empty %}<li class="text-muted">Everything is above its reorder level.</li>{% endfor %}
+    </ul></div>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  {# ---------------- Movement ---------------- #}
+  {% if movement %}
+  <section class="panel {% if role == R.LOGISTICS %}span-7{% else %}span-8{% endif %}">
+    <div class="panel-head"><h2 class="panel-title">{% if role == R.LOGISTICS %}Your stock movements{% else %}Stock movements{% endif %}, last 30 days</h2><a href="{% url 'transactions' %}">Transactions</a></div>
+    <div class="panel-body"><div class="chart-box"><canvas id="movementChart" aria-label="Transactions per day"></canvas></div></div>
+  </section>
+  {% endif %}
+
+  {# ---------------- Logistics ---------------- #}
+  {% if plans_waiting is not None %}
+  <section class="panel {% if role == R.LOGISTICS %}span-5{% else %}span-4{% endif %}">
+    <div class="panel-head"><h2 class="panel-title">Transfer plans ready</h2></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for r in plans_waiting %}<li><span><a href="{% url 'emergency_detail' r.event.pk %}">{{ r.event.name|truncatechars:38 }}</a><br><small class="text-muted">to {{ r.event.response_location.name }}</small></span><a class="btn btn-sm btn-outline-primary" href="{% url 'emergency_detail' r.event.pk %}">Open plan</a></li>
+      {% empty %}<li class="text-muted">No transfers waiting.</li>{% endfor %}
+    </ul>
+    {% if my_moves %}<h3 class="h6 mt-3 mb-1">Your latest moves</h3><ul class="panel-list">{% for t in my_moves %}<li><span>{{ t.quantity }} × {{ t.supply.name }}</span><small class="text-muted">{{ t.from_location.code }}{% if t.to_location %} → {{ t.to_location.code }}{% endif %}</small></li>{% endfor %}</ul>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ---------------- Coordinator ---------------- #}
+  {% if shortages is not None %}
+  <section class="panel span-6">
+    <div class="panel-head"><h2 class="panel-title">Shortfalls transfers can't cover</h2></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for s in shortages %}<li><span>{{ s.supply.name }}<br><small class="text-muted">{{ s.event.name|truncatechars:40 }}</small></span><strong style="color:var(--bad)">{{ s.missing }} {{ s.supply.get_unit_display }}</strong></li>
+      {% empty %}<li class="text-muted">No shortfalls. Transfers cover every requirement.</li>{% endfor %}
+    </ul></div>
+  </section>
+  {% if role == R.COORDINATOR %}
+  <section class="panel span-6">
+    <div class="panel-head"><h2 class="panel-title">Emergencies you created</h2></div>
+    <div class="panel-body"><ul class="panel-list">
+      {% for e in my_events %}<li><a href="{% url 'emergency_detail' e.pk %}">{{ e.name }}</a><span class="status-pill">{{ e.get_status_display }}</span></li>
+      {% empty %}<li class="text-muted">None yet. <a href="{% url 'emergency_create' %}">Record an emergency</a></li>{% endfor %}
+    </ul></div>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  {# ---------------- Procurement ---------------- #}
+  {% if procurement_open is not None %}
+  <section class="panel span-6">
+    <div class="panel-head"><h2 class="panel-title">Procurement</h2><a href="{% url 'procurement_list' %}">Open queue</a></div>
+    <div class="panel-body">
+      <div class="chip-row mb-2">{% for label, n in procurement_counts %}<span class="chip">{{ label }}: <strong>{{ n }}</strong></span>{% endfor %}</div>
+      <ul class="panel-list">
+        {% for p in procurement_open %}<li><span><a href="{% url 'procurement_detail' p.pk %}">{{ p.reference }}</a> {{ p.quantity }} × {{ p.supply.name }}<br><small class="text-muted">for {{ p.deliver_to.name }}</small></span><span class="status-pill status-{{ p.status }}">{{ p.get_status_display }}</span></li>
+        {% empty %}<li class="text-muted">Nothing open.</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ---------------- Recent transactions ---------------- #}
+  <section class="panel span-12">
+    <div class="panel-head"><h2 class="panel-title">Latest stock movements</h2><a href="{% url 'transactions' %}">Full audit trail</a></div>
+    <div class="table-responsive"><table class="table table-sm align-middle">
+      <thead><tr><th>When</th><th>Type</th><th>Supply</th><th class="text-end">Qty</th><th>From</th><th>To</th><th>By</th></tr></thead>
+      <tbody>
+        {% for t in recent_transactions %}
+        <tr>
+          <td class="small text-muted text-nowrap">{{ t.created_at|date:"j M, H:i" }}</td>
+          <td><span class="badge txn-{{ t.transaction_type|lower }}">{{ t.get_transaction_type_display }}</span></td>
+          <td>{{ t.supply.name }}</td><td class="text-end">{{ t.quantity }}</td>
+          <td>{{ t.from_location.code|default:"—" }}</td><td>{{ t.to_location.code|default:"—" }}</td>
+          <td class="small">{% if t.performed_by %}<a href="{% url 'profile_detail' t.performed_by.username %}">{{ t.performed_by|display_name }}</a>{% else %}system{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7"><div class="empty-state">No transactions yet.</div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ chart_data|json_script:"coverage-data" }}
+{{ health|json_script:"health-data" }}
+{{ expiry|json_script:"expiry-data" }}
+{{ movement|json_script:"movement-data" }}
+{{ users_by_role|json_script:"users-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  function data(id) { var el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; }
+  var charts = [];
+  window.erimsRenderCharts = function () {
+    charts.forEach(function (c) { c.destroy(); }); charts = [];
+    erimsChartDefaults();
+    var c = erimsColors();
+    function make(id, config) { var el = document.getElementById(id); if (el) charts.push(new Chart(el, config)); }
+
+    var cov = data("coverage-data");
+    if (cov && cov.labels.length) make("coverageChart", {
+      type: "bar",
+      data: { labels: cov.labels, datasets: [
+        { label: "Here now", data: cov.ready, backgroundColor: c.good, borderRadius: 3 },
+        { label: "By transfer", data: cov.transfer, backgroundColor: c.signal, borderRadius: 3 },
+        { label: "Missing", data: cov.missing, backgroundColor: c.bad, borderRadius: 3 } ] },
+      options: { indexAxis: "y", plugins: { legend: { position: "bottom" } },
+        scales: { x: { stacked: true, max: 100, ticks: { callback: function (v) { return v + "%"; } } },
+                  y: { stacked: true, grid: { display: false }, ticks: { callback: function (v) { var t = this.getLabelForValue(v); return t.length > 20 ? t.slice(0, 19) + "…" : t; } } } } }
+    });
+
+    var h = data("health-data");
+    if (h) make("healthChart", { type: "doughnut",
+      data: { labels: h.labels, datasets: [{ data: h.values, backgroundColor: [c.good, c.signal, c.bad], borderColor: c.surface, borderWidth: 3 }] },
+      options: { cutout: "64%", plugins: { legend: { position: "bottom" } } } });
+
+    var e = data("expiry-data");
+    if (e) make("expiryChart", { type: "bar",
+      data: { labels: e.labels, datasets: [{ label: "Batches", data: e.values, borderRadius: 4,
+        backgroundColor: [c.bad, c.signal, c.tarp, c.good, c.muted] }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
+
+    var m = data("movement-data");
+    if (m) {
+      var colors = { "In": c.good, "Moved": "#6b4fbb", "Out": c.tarp, "Adjusted": c.muted };
+      make("movementChart", { type: "bar",
+        data: { labels: m.labels, datasets: Object.keys(m.series).map(function (k) {
+          return { label: k, data: m.series[k], backgroundColor: colors[k], borderRadius: 2, maxBarThickness: 16 }; }) },
+        options: { interaction: { mode: "index", intersect: false }, plugins: { legend: { position: "bottom" } },
+          scales: { y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Transactions" } },
+                    x: { stacked: true, grid: { display: false }, ticks: { maxTicksLimit: 8 } } } } });
+    }
+
+    var u = data("users-data");
+    if (u) make("usersChart", { type: "bar",
+      data: { labels: u.labels, datasets: [{ data: u.values, backgroundColor: c.series, borderRadius: 4 }] },
+      options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } } });
+  };
+  erimsRenderCharts();
+})();
+</script>
+{% endblock %}

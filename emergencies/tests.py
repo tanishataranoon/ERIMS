@@ -3,13 +3,13 @@ from datetime import timedelta
 from io import StringIO
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts import roles
+from core.testing import PASSWORD, make_user
 from inventory import services
 from inventory.models import Category, Location, StockBatch, StockTransaction, Supply
 
@@ -76,11 +76,9 @@ class EmergencyPageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("setup_roles", stdout=StringIO())
-        User = get_user_model()
-        cls.manager = User.objects.create_user("m", password="pass12345")
-        cls.manager.groups.add(Group.objects.get(name=roles.MANAGER))
-        cls.viewer = User.objects.create_user("v", password="pass12345")
-        cls.viewer.groups.add(Group.objects.get(name=roles.VIEWER))
+        cls.coordinator = make_user("c", roles.COORDINATOR)
+        cls.manager = make_user("m", roles.MANAGER)
+        cls.viewer = make_user("v", roles.ANALYST)
         cls.target = Location.objects.create(code="T", name="Target", location_type="RELIEF_CENTER", district="D")
         cat = Category.objects.create(name="Food")
         cls.rice = Supply.objects.create(sku="R1", name="Rice", category=cat, unit="KG", reorder_level=10)
@@ -89,27 +87,31 @@ class EmergencyPageTests(TestCase):
         )
 
     def test_list_and_detail_load_for_viewer(self):
-        self.client.login(username="v", password="pass12345")
+        self.client.login(username="v", password=PASSWORD)
         self.assertEqual(self.client.get(reverse("emergency_list")).status_code, 200)
         self.assertEqual(self.client.get(reverse("emergency_detail", args=[self.event.pk])).status_code, 200)
 
     def test_viewer_cannot_add_requirement(self):
-        self.client.login(username="v", password="pass12345")
+        self.client.login(username="v", password=PASSWORD)
         url = reverse("requirement_add", args=[self.event.pk])
         response = self.client.post(url, {"supply": self.rice.pk, "quantity_required": 50, "priority": 2})
         self.assertEqual(response.status_code, 403)
         self.assertFalse(EventRequirement.objects.exists())
 
-    def test_manager_can_add_requirement_once(self):
-        self.client.login(username="m", password="pass12345")
+    def test_coordinator_can_add_requirement_once(self):
+        self.client.login(username="c", password=PASSWORD)
         url = reverse("requirement_add", args=[self.event.pk])
         data = {"supply": self.rice.pk, "quantity_required": 50, "priority": 2}
         self.client.post(url, data)
         self.client.post(url, data)  # duplicate is rejected
         self.assertEqual(EventRequirement.objects.filter(event=self.event).count(), 1)
 
-    def test_manager_can_create_event(self):
-        self.client.login(username="m", password="pass12345")
+    def test_manager_cannot_create_event(self):
+        self.client.login(username="m", password=PASSWORD)
+        self.assertEqual(self.client.get(reverse("emergency_create")).status_code, 403)
+
+    def test_coordinator_can_create_event_with_location(self):
+        self.client.login(username="c", password=PASSWORD)
         response = self.client.post(
             reverse("emergency_create"),
             {
@@ -119,12 +121,38 @@ class EmergencyPageTests(TestCase):
                 "status": "ACTIVE",
                 "response_location": self.target.pk,
                 "start_date": timezone.localdate().isoformat(),
+                "latitude": "21.5", "longitude": "92.0",
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(EmergencyEvent.objects.filter(name="Cyclone X").exists())
+        event = EmergencyEvent.objects.get(name="Cyclone X")
+        self.assertTrue(event.has_coordinates)
+        self.assertEqual(event.created_by, self.coordinator)
+
+    def test_half_coordinates_are_rejected(self):
+        self.client.login(username="c", password=PASSWORD)
+        response = self.client.post(reverse("emergency_create"), {
+            "name": "Half", "event_type": "FLOOD", "severity": "LOW", "status": "PLANNED",
+            "response_location": self.target.pk, "start_date": timezone.localdate().isoformat(), "latitude": "21.5",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(EmergencyEvent.objects.filter(name="Half").exists())
+
+    def test_closed_event_requirements_are_locked(self):
+        self.event.status = "CLOSED"
+        self.event.save()
+        self.client.login(username="c", password=PASSWORD)
+        self.client.post(reverse("requirement_add", args=[self.event.pk]),
+                         {"supply": self.rice.pk, "quantity_required": 5, "priority": 2})
+        self.assertFalse(EventRequirement.objects.exists())
+
+    def test_readiness_csv(self):
+        self.client.login(username="v", password=PASSWORD)
+        response = self.client.get(reverse("emergency_export", args=[self.event.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Still missing", response.content.decode("utf-8"))
 
     def test_viewer_cannot_execute_transfers(self):
-        self.client.login(username="v", password="pass12345")
+        self.client.login(username="v", password=PASSWORD)
         response = self.client.post(reverse("emergency_execute", args=[self.event.pk]))
         self.assertEqual(response.status_code, 403)

@@ -1,6 +1,6 @@
--- ERIMS key SQL queries (Week 1, Day 4)
+-- ERIMS key SQL queries
 -- Run in pgAdmin's Query Tool or in psql:  psql -U erims_user -d erims
--- These are the same questions the app will answer in Week 2 (via the Django ORM).
+-- The app answers the same questions through the Django ORM. Table names are Django's (app_model).
 
 -- 1. Current usable stock per supply per location (expired batches excluded)
 SELECT l.code      AS location,
@@ -96,6 +96,81 @@ FROM inventory_stocktransaction t
 JOIN inventory_supply s        ON s.id = t.supply_id
 LEFT JOIN inventory_location fl ON fl.id = t.from_location_id
 LEFT JOIN inventory_location tl ON tl.id = t.to_location_id
-LEFT JOIN auth_user u           ON u.id = t.performed_by_id
+LEFT JOIN accounts_user u           ON u.id = t.performed_by_id
 ORDER BY t.created_at DESC
 LIMIT 20;
+
+-- ===========================================================================
+-- People, roles and community
+-- ===========================================================================
+
+-- 7. Users per role (what the admin dashboard's "People by role" chart shows)
+SELECT role, COUNT(*) AS users
+FROM accounts_user
+WHERE deleted_at IS NULL AND is_active
+GROUP BY role
+ORDER BY users DESC;
+
+-- 8. Access requests waiting for review, oldest first, with the work details to check
+SELECT r.id, u.username, r.role, r.organization, r.staff_id, l.name AS assigned_location,
+       r.supervisor_name, r.supervisor_contact, r.created_at
+FROM accounts_rolerequest r
+JOIN accounts_user u ON u.id = r.user_id
+LEFT JOIN inventory_location l ON l.id = r.assigned_location_id
+WHERE r.status = 'PENDING'
+ORDER BY r.created_at;
+
+-- 9. Try to break the username rules (both statements should fail):
+--    a) same name with different capitals -> unique index on lower(username)
+-- INSERT INTO accounts_user (username, password, is_superuser, first_name, last_name, email, is_staff,
+--                            is_active, date_joined, role) VALUES ('ADMIN', 'x', false, '', '', '', false, true, now(), 'COMMUNITY');
+--    b) rename an existing user -> trigger accounts_user_username_permanent
+-- UPDATE accounts_user SET username = 'someone_else' WHERE username = 'manager';
+
+-- 10. Work history for one Inventory Manager (what their profile shows)
+SELECT t.transaction_type, COUNT(*) AS movements, SUM(t.quantity) AS units
+FROM inventory_stocktransaction t
+JOIN accounts_user u ON u.id = t.performed_by_id
+WHERE u.username = 'manager'
+GROUP BY t.transaction_type
+ORDER BY movements DESC;
+
+-- 11. A comment thread with its depth, using a recursive query on the self-referencing parent_id
+WITH RECURSIVE thread AS (
+    SELECT c.id, c.parent_id, c.body, c.author_id, c.created_at, 0 AS depth,
+           ARRAY[c.id] AS path
+    FROM blog_comment c
+    WHERE c.parent_id IS NULL
+      AND c.post_id = (SELECT id FROM blog_post WHERE status = 'PUBLISHED' ORDER BY published_at DESC LIMIT 1)
+    UNION ALL
+    SELECT c.id, c.parent_id, c.body, c.author_id, c.created_at, t.depth + 1, t.path || c.id
+    FROM blog_comment c
+    JOIN thread t ON c.parent_id = t.id
+)
+SELECT repeat('    ', depth) || u.username AS who, depth, left(body, 60) AS comment
+FROM thread
+JOIN accounts_user u ON u.id = thread.author_id
+ORDER BY path;
+
+-- 12. Most-discussed published posts
+SELECT p.title, COUNT(c.id) FILTER (WHERE NOT c.is_removed) AS comments, p.view_count
+FROM blog_post p
+LEFT JOIN blog_comment c ON c.post_id = p.id
+WHERE p.status = 'PUBLISHED'
+GROUP BY p.id
+ORDER BY comments DESC, p.view_count DESC;
+
+-- 13. Open procurement against each active emergency
+SELECT e.name AS emergency, s.name AS supply, pr.quantity, pr.status, pr.supplier, pr.expected_date
+FROM procurement_procurementrequest pr
+JOIN emergencies_emergencyevent e ON e.id = pr.emergency_event_id
+JOIN inventory_supply s ON s.id = pr.supply_id
+WHERE pr.status IN ('OPEN', 'ORDERED')
+ORDER BY e.name, pr.priority;
+
+-- 14. Failed sign-ins in the last 7 days (security check)
+SELECT detail, ip_address, COUNT(*) AS attempts, MAX(created_at) AS last_try
+FROM accounts_activitylog
+WHERE action = 'SIGN_IN_FAILED' AND created_at > now() - interval '7 days'
+GROUP BY detail, ip_address
+ORDER BY attempts DESC;

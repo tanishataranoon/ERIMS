@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}Post review{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Post review</h1><p>Posts from staff wait here until an admin publishes them or returns them with a note.</p></div></div>
+<div class="card mb-4"><div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Post</th><th>Author</th><th>Sent</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for p in pending %}
+  <tr>
+    <td><a href="{{ p.get_absolute_url }}">{{ p.title }}</a><div class="small text-muted">{{ p.excerpt|truncatechars:90 }}</div></td>
+    <td class="small">{{ p.author|display_name }}</td>
+    <td class="small">{{ p.updated_at|date:"j M Y" }}</td>
+    <td>
+      <form method="post" action="{% url 'post_review' p.slug %}" class="d-flex flex-wrap gap-1">
+        {% csrf_token %}<input type="hidden" name="next" value="{% url 'moderation' %}">
+        <input class="form-control form-control-sm" name="note" placeholder="Note (optional)" style="max-width:200px" aria-label="Note to the author">
+        <button class="btn btn-sm btn-primary" name="decision" value="approve">Publish</button>
+        <button class="btn btn-sm btn-outline-danger" name="decision" value="reject">Return</button>
+      </form>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="4"><div class="empty-state"><i class="bi bi-check2-all"></i>Nothing waiting for review.</div></td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+{% if recent %}
+<h2 class="h5">Recently decided</h2>
+<div class="card"><ul class="list-group list-group-flush">
+  {% for p in recent %}<li class="list-group-item d-flex justify-content-between bg-transparent"><a href="{{ p.get_absolute_url }}">{{ p.title }}</a><span class="status-pill status-{{ p.status }}">{{ p.get_status_display }}</span></li>{% endfor %}
+</ul></div>
+{% endif %}
+{% endblock %}

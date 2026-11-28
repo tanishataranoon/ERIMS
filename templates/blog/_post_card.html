@@ -1,0 +1,16 @@
+{% load erims %}<article class="post-card">
+  <a class="post-card-link" href="{{ post.get_absolute_url }}" aria-label="Read: {{ post.title }}"></a>
+  <div class="post-cover {% if not post.cover %}cover-pattern cover-{{ post.category.slug|default:'general' }}{% endif %}">
+    {% if post.cover %}<img src="{{ post.cover.url }}" alt="" loading="lazy">{% else %}<i class="bi bi-{% if post.category.slug == 'preparedness' %}umbrella{% elif post.category.slug == 'operations' %}truck{% elif post.category.slug == 'announcements' %}megaphone{% else %}geo-alt{% endif %}" aria-hidden="true"></i>{% endif %}
+  </div>
+  <div class="post-card-body">
+    {% if post.category %}<span class="post-cat">{{ post.category.name }}</span>{% endif %}
+    <h3 class="post-card-title">{{ post.title }}</h3>
+    <p class="post-card-excerpt">{{ post.excerpt }}</p>
+    <div class="post-card-meta">
+      {% avatar post.author 26 %}
+      <span>{{ post.author|display_name }}</span>
+      <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"d M Y" }}</time>
+    </div>
+  </div>
+</article>

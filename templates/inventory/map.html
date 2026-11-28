@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Map{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Supply map</h1><p>Each site is coloured by how many of its supplies are below their reorder level. Storm markers show where open emergencies are happening; the dashed line runs to the site where supplies are gathered.</p></div>
+  <div class="legend"><span><i style="background:var(--good)"></i>All supplies above reorder level</span><span><i style="background:var(--signal)"></i>Some low</span><span><i style="background:var(--bad)"></i>Over half low</span><span><i class="bi bi-tornado" style="background:none;color:var(--bad);width:auto"></i>Emergency</span></div>
+</div>
+{% if missing_coords %}<div class="flash flash-warning mb-3"><span>Not on the map because coordinates are missing: {{ missing_coords|join:", " }}. Add them in Django Admin (sites) or on the emergency's edit page.</span></div>{% endif %}
+<div id="stockMap" class="map-frame" role="region" aria-label="Map of supply sites and emergencies"></div>
+<div class="card mt-3"><div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th>Site</th><th>Type</th><th>District</th><th class="text-end">Usable units</th><th class="text-end">Supplies below reorder level</th></tr></thead>
+  <tbody id="siteRows"></tbody>
+</table></div></div>
+{% endblock %}
+{% block scripts %}
+{{ map_data|json_script:"map-data" }}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("map-data").textContent);
+  var map = L.map("stockMap", { scrollWheelZoom: true });
+  erimsTiles(map);
+  function esc(t) { var e = document.createElement("span"); e.textContent = t == null ? "" : t; return e.innerHTML; }
+  var bounds = [];
+  var fmt = new Intl.NumberFormat("en-IN");
+  var rows = document.getElementById("siteRows");
+  d.sites.forEach(function (s) {
+    var tr = document.createElement("tr");
+    tr.innerHTML = '<td><a href="' + s.url + '">' + esc(s.name) + '</a> <span class="text-muted small">' + esc(s.code) + '</span></td><td>' + esc(s.type) + '</td><td>' + esc(s.district) +
+      '</td><td class="text-end">' + fmt.format(s.units) + '</td><td class="text-end">' + s.low + ' of ' + s.tracked + '</td>';
+    rows.appendChild(tr);
+    if (s.lat === null) return;
+    var icon = L.divIcon({ className: "", html: '<div class="map-pin ' + s.health + '"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+    L.marker([s.lat, s.lng], { icon: icon, title: s.name }).addTo(map).bindPopup(
+      "<strong>" + esc(s.name) + "</strong><br>" + esc(s.type) + ", " + esc(s.district) +
+      "<br>" + fmt.format(s.units) + " usable units<br>" + s.low + " of " + s.tracked + " supplies below reorder level" +
+      '<br><a href="' + s.url + '">Open stock</a>');
+    bounds.push([s.lat, s.lng]);
+  });
+  d.events.forEach(function (e) {
+    if (e.lat === null) return;
+    var icon = L.divIcon({ className: "", html: '<div class="map-storm"><i class="bi bi-tornado"></i></div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+    L.marker([e.lat, e.lng], { icon: icon, title: e.name, zIndexOffset: 1000 }).addTo(map).bindPopup(
+      "<strong>" + esc(e.name) + "</strong><br>" + esc(e.type) + ", " + esc(e.severity) + " severity, " + esc(e.status) +
+      (e.area ? "<br>Affected: " + esc(e.area) : "") +
+      "<br>Ready now " + e.ready_now + "%, after transfers " + e.ready_after + "%" +
+      '<br><a href="' + e.url + '">Open readiness plan</a>');
+    if (e.hub.lat !== null) L.polyline([[e.lat, e.lng], [e.hub.lat, e.hub.lng]], { color: "#f2a900", weight: 3, dashArray: "6 8" }).addTo(map);
+    bounds.push([e.lat, e.lng]);
+  });
+  if (bounds.length) map.fitBounds(bounds, { padding: [40, 40] }); else map.setView([23.7, 90.4], 7);
+})();
+</script>
+{% endblock %}

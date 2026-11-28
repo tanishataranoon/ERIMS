@@ -1,0 +1,293 @@
+\appendix
+
+\chapter{Attendance Record}\label{app:A}
+
+The intern attended the Data Center and Network Department from Sunday to Thursday between \InternStart\ and \InternEnd, a total of \WorkingDays\ working days (66 Sunday-to-Thursday days, less 2 additional days off). Weekly activities are summarised in Table~\ref{tab:weekly}; the supervisor's verification of each week is recorded below.
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{120}{6}}>{\raggedright\arraybackslash}p{\colw{330}{6}}>{\raggedright\arraybackslash}p{\colw{550}{6}}}
+\caption{Weekly attendance verification}\label{tab:attendance}\\
+\hline
+\rowcolor{headgray}\textbf{Week} & \textbf{Dates} & \textbf{Supervisor's signature} \\ \hline
+\endfirsthead
+\multicolumn{3}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Week} & \textbf{Dates} & \textbf{Supervisor's signature} \\ \hline
+\endhead
+1 & 3--9 Sep &  \\ \hline
+2 & 10--16 Sep &  \\ \hline
+3 & 17--23 Sep &  \\ \hline
+4 & 24--30 Sep &  \\ \hline
+5 & 1--7 Oct &  \\ \hline
+6 & 8--14 Oct &  \\ \hline
+7 & 15--21 Oct &  \\ \hline
+8 & 22--28 Oct &  \\ \hline
+9 & 29 Oct--4 Nov &  \\ \hline
+10 & 5--11 Nov &  \\ \hline
+11 & 12--18 Nov &  \\ \hline
+12 & 19--25 Nov &  \\ \hline
+13 & 26 Nov--3 Dec &  \\ \hline
+\end{longtable}
+}
+
+\vspace{1.5em}
+\noindent Verified by: \rule{6cm}{0.4pt}\quad \IndustrySupervisor, \IndustrySupervisorDesig\quad Date: \rule{3cm}{0.4pt}
+
+\chapter{Additional Diagrams}\label{app:B}
+
+The level 1 data flow diagram (Figure~\ref{fig:dfd1}) breaks ERIMS into six processes and seven data stores. Process 2.0, the readiness check, is the centre of the system: it reads emergencies and requirements (D4) and current stock (D2), passes planned transfers to stock management (3.0), and passes shortfalls to procurement (4.0). Procurement returns deliveries to stock management, which records them as batches (D2) and transactions (D3). Reporting (5.0) only reads data.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig04.png}
+\caption{Level 1 data flow diagram}\label{fig:dfd1}
+\end{figure}
+
+The people and community half of the schema (Figure~\ref{fig:erpeople}) centres on the user table. Each user has one profile; asks for staff roles through a role request, which may carry a supporting letter and an invite code; and leaves an audit trail in the activity log. Posts, comments and bookmarks belong to users, and a comment can reply to another comment.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig06.png}
+\caption{ER diagram, people and community}\label{fig:erpeople}
+\end{figure}
+
+\chapter{Additional Screenshots}\label{app:C}
+
+All screenshots show demonstration data.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig09.png}
+\caption[Sign-up with role verification]{\textbf{Sign-up with role verification.} Choosing Inventory Manager makes the form ask for the work details an admin needs to check: organisation, job title, staff ID, the warehouse managed and a supervisor's contact.}\label{fig:signup}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig10.png}
+\caption[Admin reviewing an access request]{\textbf{Admin reviewing an access request.} The admin sees the applicant's work details and approves or declines with a note. The applicant is notified either way.}\label{fig:adminreview}
+\end{figure}
+
+A community member (Figure~\ref{fig:profilemember}) sees a coordinator's name, role, organisation and posts. An admin (Figure~\ref{fig:profileadmin}) also sees the coordinator's work history (emergencies created, procurement raised), email, staff ID and account activity.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig15.png}
+\caption[Profile seen by a community member]{\textbf{Profile seen by a community member.} The coordinator's name, role, organisation and posts.}\label{fig:profilemember}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=0.46\textheight,keepaspectratio]{images/fig16.png}
+\caption[Profile seen by an admin]{\textbf{Profile seen by an admin.} The same profile with work history, email, staff ID and account activity.}\label{fig:profileadmin}
+\end{figure}
+
+\chapter{Technical Details}\label{app:D}
+
+\section{Database Tables by Group}\label{app:D0}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{170}{6}}>{\raggedright\arraybackslash}p{\colw{408}{6}}>{\raggedright\arraybackslash}p{\colw{422}{6}}}
+\caption{Database tables by group}\label{tab:dbgroups}\\
+\hline
+\rowcolor{headgray}\textbf{Group} & \textbf{Tables} & \textbf{Purpose} \\ \hline
+\endfirsthead
+\multicolumn{3}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Group} & \textbf{Tables} & \textbf{Purpose} \\ \hline
+\endhead
+Inventory & location, category, supply, stockbatch, stocktransaction & Sites, supplies, stock per batch, audit trail \\ \hline
+Emergencies & emergencyevent, eventrequirement & Emergencies and the supplies they need \\ \hline
+Procurement & procurementrequest & Purchases for shortfalls, from request to delivery \\ \hline
+Accounts & user, profile, rolerequest, invitecode, activitylog & People, verification, account audit trail \\ \hline
+Community & post, category (blog), comment, bookmark & Field updates and discussion \\ \hline
+Shared & storedfile, notification, milestone & Images and documents, alerts to users, public achievements \\ \hline
+\end{longtable}
+}
+
+\section{Integrity Rules Enforced by PostgreSQL}\label{app:D1}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{334}{6}}>{\raggedright\arraybackslash}p{\colw{410}{6}}>{\raggedright\arraybackslash}p{\colw{256}{6}}}
+\caption{Integrity rules enforced by PostgreSQL}\label{tab:integrity}\\
+\hline
+\rowcolor{headgray}\textbf{Rule} & \textbf{Mechanism} & \textbf{Table} \\ \hline
+\endfirsthead
+\multicolumn{3}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Rule} & \textbf{Mechanism} & \textbf{Table} \\ \hline
+\endhead
+Stock can never be negative & CHECK (quantity \textgreater{}= 0) & stockbatch \\ \hline
+A movement has a positive quantity & CHECK (quantity \textgreater{} 0) & stocktransaction, procurementrequest \\ \hline
+A movement has a source or a destination & CHECK (from\_\allowbreak{}location IS NOT NULL OR to\_\allowbreak{}location IS NOT NULL) & stocktransaction \\ \hline
+Coordinates are valid & CHECK latitude in $-$90..90, longitude in $-$180..180 & location \\ \hline
+An emergency cannot end before it starts & CHECK (end\_\allowbreak{}date \textgreater{}= start\_\allowbreak{}date) & emergencyevent \\ \hline
+One row per supply per emergency & UNIQUE (event, supply) & eventrequirement \\ \hline
+One open purchase per supply per emergency & Partial unique index where status is OPEN or ORDERED & procurementrequest \\ \hline
+Usernames unique regardless of letter case & Unique index on lower(username) & user \\ \hline
+Emails unique when given & Partial unique index on lower(email) where email is not empty & user \\ \hline
+Usernames can never change & PL/\allowbreak{}pgSQL trigger BEFORE UPDATE OF username & user \\ \hline
+One pending role request per person & Partial unique index where status = PENDING & rolerequest \\ \hline
+An invite code is used once & Unique used\_\allowbreak{}by (one-to-one) & invitecode \\ \hline
+A published post has a publish date & CHECK (status \textless{}\textgreater{} 'PUBLISHED' OR published\_\allowbreak{}at IS NOT NULL) & post \\ \hline
+One bookmark per person per post & UNIQUE (user, post) & bookmark \\ \hline
+\end{longtable}
+}
+
+\section{Role and Capability Matrix}\label{app:D2}
+
+{\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{300}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}>{\centering\arraybackslash}p{\colw{100}{16}}}
+\caption{Role and capability matrix}\label{tab:capability}\\
+\hline
+\rowcolor{headgray}\textbf{Capability} & \textbf{Admin} & \textbf{Man\-ager} & \textbf{Co\-ordi\-nator} & \textbf{Logis\-tics} & \textbf{Pro\-cure\-ment} & \textbf{Ana\-lyst} & \textbf{Com\-mu\-nity} \\ \hline
+\endfirsthead
+\multicolumn{8}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Capability} & \textbf{Admin} & \textbf{Man\-ager} & \textbf{Co\-ordi\-nator} & \textbf{Logis\-tics} & \textbf{Pro\-cure\-ment} & \textbf{Ana\-lyst} & \textbf{Com\-mu\-nity} \\ \hline
+\endhead
+View stock, alerts, map, emergencies & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} &  \\ \hline
+Receive, adjust, write off stock & \ding{51} & \ding{51} &  &  &  &  &  \\ \hline
+Transfer, dispatch, execute plans & \ding{51} & \ding{51} &  & \ding{51} &  &  &  \\ \hline
+Create and edit emergencies & \ding{51} &  & \ding{51} &  &  &  &  \\ \hline
+Raise procurement requests & \ding{51} & \ding{51} & \ding{51} &  & \ding{51} &  &  \\ \hline
+Order or cancel procurement & \ding{51} &  &  &  & \ding{51} &  &  \\ \hline
+Book a delivery into stock & \ding{51} & \ding{51} &  &  &  &  &  \\ \hline
+Export CSV, write posts & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} &  \\ \hline
+Comment and bookmark & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} & \ding{51} \\ \hline
+Approve users, moderate posts & \ding{51} &  &  &  &  &  &  \\ \hline
+\end{longtable}
+}
+
+\section{Readiness Check and Execution (Algorithm~\ref{alg:3})}\label{app:D3}
+
+\begin{algorithm}
+\caption{EVALUATE-AND-EXECUTE(event, user)}\label{alg:3}
+\begin{lstlisting}[style=pseudo]
+1  BEGIN TRANSACTION
+2  for each requirement r of event do
+3      at_target <- usable stock of r.supply at event.response_site
+4      sources   <- usable batches of r.supply at other active sites
+5      plan[r]   <- BUILD-PLAN(r.required, at_target, sources, r.supply.reorder_level)
+6  ready_now   <- % of requirements with status READY
+7  ready_after <- % with status READY or TRANSFER
+8  if the user chose to execute then
+9      for each requirement r, for each source site s in plan[r] do
+10         TRANSFER(r.supply, s, event.response_site, amount, user, event)
+11             -- uses Algorithm 1; writes TRANSFERRED rows linked to the event
+12 COMMIT  (any failure rolls back every move)
+\end{lstlisting}
+\end{algorithm}
+
+\section{Code Examples}\label{app:D4}
+
+\textbf{The username trigger} keeps usernames permanent, whatever the source of the change (Listing~\ref{lst:trigger}).
+
+\begin{lstlisting}[caption={PL/pgSQL trigger that keeps usernames permanent},label=lst:trigger]
+CREATE OR REPLACE FUNCTION erims_username_is_permanent() RETURNS trigger AS $$
+BEGIN
+    IF NEW.username IS DISTINCT FROM OLD.username THEN
+        RAISE EXCEPTION 'Usernames are permanent (tried to change "%" to "%")',
+              OLD.username, NEW.username USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER accounts_user_username_permanent
+    BEFORE UPDATE OF username ON accounts_user
+    FOR EACH ROW EXECUTE FUNCTION erims_username_is_permanent();
+\end{lstlisting}
+
+\textbf{The transfer service} moves batch number and expiry date with the stock (Listing~\ref{lst:transfer}).
+
+\begin{lstlisting}[caption={The transfer service in inventory/services.py},label=lst:transfer]
+@transaction.atomic
+def transfer_stock(*, supply, from_location, to_location, quantity, user=None,
+                   emergency_event=None, reference="", reason=""):
+    _check_quantity(quantity)
+    if from_location.pk == to_location.pk:
+        raise StockError("Source and destination must be different locations.")
+    records = []
+    for source, take in _allocate_fefo(supply, from_location, quantity):   # Algorithm 1
+        _decrease(source, take)
+        destination = _locked_batch(supply=supply, location=to_location,
+                                    batch_number=source.batch_number,
+                                    expiry_date=source.expiry_date)
+        _increase(destination, take)
+        records.append(StockTransaction.objects.create(
+            transaction_type=T.TRANSFERRED, supply=supply, batch=destination,
+            quantity=take, from_location=from_location, to_location=to_location,
+            emergency_event=emergency_event, reference=reference,
+            reason=reason, performed_by=user))
+    return records
+\end{lstlisting}
+
+\textbf{Capabilities.} One table decides which roles may do what (Listing~\ref{lst:caps}).
+
+\begin{lstlisting}[caption={Capability table and a protected page},label=lst:caps]
+CAPABILITIES = {
+    "view_stock": STAFF_ROLES,
+    "edit_stock": (ADMIN, MANAGER),                  # receive, adjust, write off
+    "move_stock": (ADMIN, MANAGER, LOGISTICS),       # transfer, dispatch, execute plans
+    "manage_emergencies": (ADMIN, COORDINATOR),
+    "manage_procurement": (ADMIN, PROCUREMENT),
+    # ...
+}
+
+@capability_required("move_stock")
+def transfer_stock(request): ...
+\end{lstlisting}
+
+\textbf{A low-stock query} written in the style of the project's documented queries (Listing~\ref{lst:lowstock}).
+
+\begin{lstlisting}[caption={Low-stock alert, including supplies with no stock at a site},label=lst:lowstock]
+SELECT l.name AS site, s.name AS supply, s.reorder_level,
+       COALESCE(SUM(b.quantity), 0) AS usable
+FROM inventory_location l
+CROSS JOIN inventory_supply s
+LEFT JOIN inventory_stockbatch b
+       ON b.location_id = l.id AND b.supply_id = s.id AND b.quantity > 0
+      AND (b.expiry_date IS NULL OR b.expiry_date >= CURRENT_DATE)
+WHERE l.is_active AND s.is_active AND s.reorder_level > 0
+GROUP BY l.name, s.name, s.reorder_level
+HAVING COALESCE(SUM(b.quantity), 0) < s.reorder_level
+ORDER BY s.reorder_level - COALESCE(SUM(b.quantity), 0) DESC;
+\end{lstlisting}
+
+\textbf{Database rule testing.} The rules in Section~\ref{app:D1} were tested by running SQL directly in pgAdmin, for example:
+
+\begin{lstlisting}
+-- refused: CHECK (quantity >= 0)
+UPDATE inventory_stockbatch SET quantity = -5
+WHERE id = (SELECT MIN(id) FROM inventory_stockbatch);
+
+-- refused: trigger accounts_user_username_permanent
+UPDATE accounts_user SET username = 'someone_else' WHERE username = 'manager';
+\end{lstlisting}
+
+\section{Selected Test Cases}\label{app:D5}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{84}{8}}>{\raggedright\arraybackslash}p{\colw{365}{8}}>{\raggedright\arraybackslash}p{\colw{382}{8}}>{\raggedright\arraybackslash}p{\colw{169}{8}}}
+\caption{Selected test cases}\label{tab:testcases}\\
+\hline
+\rowcolor{headgray}\textbf{ID} & \textbf{Test case} & \textbf{Expected result} & \textbf{Actual result} \\ \hline
+\endfirsthead
+\multicolumn{4}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{ID} & \textbf{Test case} & \textbf{Expected result} & \textbf{Actual result} \\ \hline
+\endhead
+TC1 & Dispatch 9,999 kg of rice when 50 kg is available & Error ``Not enough usable Rice''; stock unchanged & As expected \\ \hline
+TC2 & Dispatch from a site holding an early and a late batch & The early-expiring batch is used first & As expected \\ \hline
+TC3 & Execute the transfer plan for an emergency & Stock moves; status becomes READY; transfers linked to the event & As expected \\ \hline
+TC4 & Logistics Officer opens the Receive Stock page & Access refused (403) & As expected \\ \hline
+TC5 & Sign up as Inventory Manager without work details & Form refused; account not created & As expected \\ \hline
+TC6 & Use a valid invite code for the wrong role & Refused: ``This code is for the Logistics Officer role'' & As expected \\ \hline
+TC7 & Create user ``tanisha'' when ``Tanisha'' exists & Database refuses (unique index on lower(username)) & As expected \\ \hline
+TC8 & UPDATE a username directly in SQL & Trigger raises ``Usernames are permanent'' & As expected \\ \hline
+TC9 & Delete an account that has stock transactions & Personal data removed; transactions kept; username stays reserved & As expected \\ \hline
+TC10 & Raise procurement for a shortfall twice & One request only (partial unique index) & As expected \\ \hline
+TC11 & Receive a procurement delivery without an expiry date & Error; request stays open; stock unchanged & As expected \\ \hline
+TC12 & A member replies to a reply & Comment shown two levels deep; author notified & As expected \\ \hline
+\end{longtable}
+}

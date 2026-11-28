@@ -1,0 +1,1 @@
+{% if url %}<img src="{{ url }}" alt="" class="avatar {{ extra_class }}" width="{{ size }}" height="{{ size }}" loading="lazy">{% else %}<span class="avatar avatar-initials tone-{{ tone }} {{ extra_class }}" style="width:{{ size }}px;height:{{ size }}px;font-size:{{ font }}px" aria-hidden="true">{{ initials }}</span>{% endif %}

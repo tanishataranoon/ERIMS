@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ title }}</h1></div></div>
+<div class="row"><div class="col-md-8 col-lg-6">
+  <form method="post" novalidate class="card card-body">
+    {% csrf_token %}
+    {% include "partials/form.html" %}
+    <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+    {% if back_url %}<a class="btn btn-outline-secondary" href="{{ back_url }}">Cancel</a>{% endif %}</div>
+  </form>
+</div></div>
+{% endblock %}

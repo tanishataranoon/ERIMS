@@ -5,7 +5,7 @@ from .models import Category, Location, StockBatch, StockTransaction, Supply
 
 @admin.register(Location)
 class LocationAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "location_type", "district", "is_active")
+    list_display = ("code", "name", "location_type", "district", "latitude", "longitude", "is_active")
     list_filter = ("location_type", "district", "is_active")
     search_fields = ("code", "name", "district")
 

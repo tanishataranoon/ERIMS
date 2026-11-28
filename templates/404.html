@@ -1,0 +1,9 @@
+{% extends "public/base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<section class="pub-section"><div class="pub-wrap narrow">
+  <h1 class="page-title">There's nothing at this address</h1>
+  <p class="lede">The page may have moved, or the post or profile was removed.</p>
+  <a class="btn btn-signal" href="{% url 'home' %}">Go to the home page</a>
+</div></section>
+{% endblock %}

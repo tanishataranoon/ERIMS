@@ -1,20 +1,34 @@
+import csv
+
 from django.contrib import messages
+from django.http import HttpResponse
+from django.urls import reverse
+from django.utils import timezone
 from django.core.paginator import Paginator
 from django.db.models import F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.roles import ADMIN, ALL_ROLES, MANAGER, has_role, role_required
+from accounts.roles import can, capability_required
 
 from . import alerts, forms, services
 from .models import Category, Location, StockBatch, StockTransaction, Supply
 from .services import StockError
 
-CAN_EDIT = (ADMIN, MANAGER)
 
-
-@role_required(*ALL_ROLES)
+@capability_required("view_stock")
 def stock_overview(request):
     """Usable stock per supply per location, with simple filters."""
+    table, filters = _stock_rows(request)
+    context = {
+        "rows": table,
+        "locations": Location.objects.filter(is_active=True),
+        "categories": Category.objects.all(),
+        **filters,
+    }
+    return render(request, "inventory/stock_overview.html", context)
+
+
+def _stock_rows(request):
     rows = (
         StockBatch.objects.usable()
         .order_by()
@@ -47,19 +61,11 @@ def stock_overview(request):
         row["unit_label"] = unit_labels.get(row["supply__unit"], row["supply__unit"])
         row["is_low"] = row["total"] < row["supply__reorder_level"]
         table.append(row)
-
-    context = {
-        "rows": table,
-        "locations": Location.objects.filter(is_active=True),
-        "categories": Category.objects.all(),
-        "selected_location": location_id,
-        "selected_category": category_id,
-        "query": query,
-    }
-    return render(request, "inventory/stock_overview.html", context)
+    filters = {"selected_location": location_id, "selected_category": category_id, "query": query}
+    return table, filters
 
 
-@role_required(*ALL_ROLES)
+@capability_required("view_stock")
 def supply_detail(request, pk):
     supply = get_object_or_404(Supply.objects.select_related("category"), pk=pk)
     batches = (
@@ -81,14 +87,30 @@ def supply_detail(request, pk):
         "batches": batches,
         "location_totals": totals.values(),
         "history": history,
-        "can_edit": has_role(request.user, *CAN_EDIT),
+        "can_edit": can(request.user, "edit_stock"),
+        "can_move": can(request.user, "move_stock"),
     }
     return render(request, "inventory/supply_detail.html", context)
 
 
-@role_required(*ALL_ROLES)
+@capability_required("view_stock")
 def transactions(request):
     """The audit trail: every stock movement, newest first."""
+    qs, filters = _filtered_transactions(request)
+    page = Paginator(qs, 25).get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
+    context = {
+        "page": page,
+        "types": StockTransaction.Type.choices,
+        "locations": Location.objects.filter(is_active=True),
+        "querystring": params.urlencode(),
+        **filters,
+    }
+    return render(request, "inventory/transactions.html", context)
+
+
+def _filtered_transactions(request):
     qs = StockTransaction.objects.select_related(
         "supply", "from_location", "to_location", "performed_by", "emergency_event"
     )
@@ -101,23 +123,10 @@ def transactions(request):
         qs = qs.filter(Q(from_location_id=int(location_id)) | Q(to_location_id=int(location_id)))
     if query:
         qs = qs.filter(Q(supply__name__icontains=query) | Q(supply__sku__icontains=query))
-
-    page = Paginator(qs, 25).get_page(request.GET.get("page"))
-    params = request.GET.copy()
-    params.pop("page", None)
-    context = {
-        "page": page,
-        "types": StockTransaction.Type.choices,
-        "locations": Location.objects.filter(is_active=True),
-        "selected_type": txn_type,
-        "selected_location": location_id,
-        "query": query,
-        "querystring": params.urlencode(),
-    }
-    return render(request, "inventory/transactions.html", context)
+    return qs, {"selected_type": txn_type, "selected_location": location_id, "query": query}
 
 
-@role_required(*ALL_ROLES)
+@capability_required("view_stock")
 def alerts_page(request):
     low = alerts.low_stock_rows()
     expiring = alerts.expiring_batches()
@@ -155,7 +164,7 @@ def _operation(request, *, form_class, title, submit_label, run, success_message
     )
 
 
-@role_required(*CAN_EDIT)
+@capability_required("edit_stock")
 def receive_stock(request):
     def run(d, user):
         services.receive_stock(
@@ -179,7 +188,7 @@ def receive_stock(request):
     )
 
 
-@role_required(*CAN_EDIT)
+@capability_required("move_stock")
 def dispatch_stock(request):
     def run(d, user):
         services.dispatch_stock(
@@ -202,7 +211,7 @@ def dispatch_stock(request):
     )
 
 
-@role_required(*CAN_EDIT)
+@capability_required("move_stock")
 def transfer_stock(request):
     def run(d, user):
         services.transfer_stock(
@@ -225,7 +234,7 @@ def transfer_stock(request):
     )
 
 
-@role_required(*CAN_EDIT)
+@capability_required("edit_stock")
 def adjust_stock(request):
     def run(d, user):
         services.adjust_stock(batch=d["batch"], new_quantity=d["new_quantity"], user=user, reason=d["reason"])
@@ -240,7 +249,7 @@ def adjust_stock(request):
     )
 
 
-@role_required(*CAN_EDIT)
+@capability_required("edit_stock")
 def write_off_stock(request):
     def run(d, user):
         services.write_off_stock(
@@ -259,3 +268,92 @@ def write_off_stock(request):
         run=run,
         success_message="Stock written off.",
     )
+
+
+# ---------------------------------------------------------------------------
+# Map and CSV exports
+# ---------------------------------------------------------------------------
+@capability_required("view_stock")
+def stock_map(request):
+    """Locations coloured by stock health, plus where each open emergency is happening."""
+    from emergencies import readiness
+    from emergencies.models import EmergencyEvent
+
+    low_by_location = {}
+    for row in alerts.low_stock_rows():
+        low_by_location[row["location"].id] = low_by_location.get(row["location"].id, 0) + 1
+    tracked = Supply.objects.filter(is_active=True, reorder_level__gt=0).count()
+    totals = dict(
+        StockBatch.objects.usable().order_by().values_list("location_id").annotate(n=Sum("quantity"))
+    )
+    sites = []
+    for loc in Location.objects.filter(is_active=True):
+        low = low_by_location.get(loc.id, 0)
+        sites.append({
+            "id": loc.id, "code": loc.code, "name": loc.name, "type": loc.get_location_type_display(),
+            "district": loc.district, "lat": float(loc.latitude) if loc.latitude is not None else None,
+            "lng": float(loc.longitude) if loc.longitude is not None else None,
+            "low": low, "tracked": tracked, "units": totals.get(loc.id, 0),
+            "health": "bad" if tracked and low / tracked > 0.5 else ("warn" if low else "good"),
+            "url": f"{reverse('stock_overview')}?location={loc.id}",
+        })
+    events = []
+    for event in EmergencyEvent.objects.exclude(status=EmergencyEvent.Status.CLOSED).select_related(
+            "response_location"):
+        report = readiness.evaluate(event)
+        hub = event.response_location
+        events.append({
+            "id": event.id, "name": event.name, "type": event.get_event_type_display(),
+            "status": event.get_status_display(), "severity": event.get_severity_display(),
+            "area": event.affected_area,
+            "lat": float(event.latitude) if event.latitude is not None else None,
+            "lng": float(event.longitude) if event.longitude is not None else None,
+            "hub": {"name": hub.name, "lat": float(hub.latitude) if hub.latitude is not None else None,
+                    "lng": float(hub.longitude) if hub.longitude is not None else None},
+            "ready_now": report.pct_now, "ready_after": report.pct_after,
+            "url": reverse("emergency_detail", args=[event.id]),
+        })
+    missing = [s["name"] for s in sites if s["lat"] is None] + [e["name"] for e in events if e["lat"] is None]
+    return render(request, "inventory/map.html", {"map_data": {"sites": sites, "events": events},
+                                                  "missing_coords": missing})
+
+
+def _csv_response(request, filename, header, rows, what):
+    from accounts.models import ActivityLog
+    from accounts.services import log
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.write("\ufeff")  # lets Excel detect UTF-8
+    writer = csv.writer(response)
+    writer.writerow(header)
+    count = 0
+    for row in rows:
+        writer.writerow(row)
+        count += 1
+    log(request.user, ActivityLog.Action.EXPORT, f"{what}: {count} rows", request=request)
+    return response
+
+
+@capability_required("export")
+def export_stock(request):
+    table, _ = _stock_rows(request)
+    rows = ([r["supply__sku"], r["supply__name"], r["location__code"], r["location__name"], r["total"],
+             r["unit_label"], r["supply__reorder_level"], "yes" if r["is_low"] else "no"] for r in table)
+    stamp = timezone.localdate().isoformat()
+    return _csv_response(request, f"erims-stock-{stamp}.csv",
+                         ["SKU", "Supply", "Location code", "Location", "Usable quantity", "Unit",
+                          "Reorder level", "Below reorder level"], rows, "Stock overview")
+
+
+@capability_required("export")
+def export_transactions(request):
+    qs, _ = _filtered_transactions(request)
+    rows = ([t.id, timezone.localtime(t.created_at).strftime("%Y-%m-%d %H:%M"), t.get_transaction_type_display(),
+             t.supply.sku, t.supply.name, t.quantity, t.from_location.code if t.from_location else "",
+             t.to_location.code if t.to_location else "", t.emergency_event.name if t.emergency_event else "",
+             t.reference, t.reason, t.performed_by.username if t.performed_by else ""] for t in qs.iterator())
+    stamp = timezone.localdate().isoformat()
+    return _csv_response(request, f"erims-transactions-{stamp}.csv",
+                         ["ID", "When", "Type", "SKU", "Supply", "Quantity", "From", "To", "Emergency",
+                          "Reference", "Reason", "By"], rows, "Transactions")

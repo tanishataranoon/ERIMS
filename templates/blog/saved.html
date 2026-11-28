@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Saved posts{% endblock %}
+{% load static %}{% block head %}<link href="{% static 'css/public.css' %}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Saved posts</h1><p>Posts you bookmarked. Only you can see this list.</p></div></div>
+{% if bookmarks %}
+<div class="post-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px">
+  {% for b in bookmarks %}{% with post=b.post %}{% include "blog/_post_card.html" %}{% endwith %}{% endfor %}
+</div>
+{% else %}<div class="card"><div class="empty-state"><i class="bi bi-bookmark"></i>No saved posts. Use the Save button on any field update.</div></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Request a staff role{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Request a staff role</h1><p>Choose the role that matches your job and give the work details an admin needs to check it.</p></div></div>
+<div class="row"><div class="col-xl-9">
+<form method="post" enctype="multipart/form-data" novalidate data-role-form class="card card-body">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset class="mb-3">
+    <legend class="form-label">Role</legend>
+    <div class="role-picker">
+      {% for card in role_cards %}
+      <label class="role-option">
+        <input type="radio" name="role" value="{{ card.value }}" {% if form.role.value == card.value %}checked{% endif %}>
+        <strong>{{ card.label }}</strong><span>{{ card.description }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% for error in form.role.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </fieldset>
+  {% include "accounts/_verification.html" with hide_initially=True %}
+  <div class="d-flex gap-2 mt-3">
+    <button type="submit" class="btn btn-primary">Send request</button>
+    <a class="btn btn-outline-secondary" href="{% url 'profile_detail' user.username %}">Cancel</a>
+  </div>
+</form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+{{ role_rules|json_script:"role-rules" }}
+{% load static %}<script src="{% static 'js/signup.js' %}"></script>
+{% endblock %}

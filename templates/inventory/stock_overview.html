@@ -3,13 +3,12 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h4 mb-0">Stock overview</h1>
-  {% if is_admin_role or is_manager_role %}
-  <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-primary" href="{% url 'receive_stock' %}">Receive</a>
-    <a class="btn btn-sm btn-outline-primary" href="{% url 'dispatch_stock' %}">Dispatch</a>
-    <a class="btn btn-sm btn-outline-primary" href="{% url 'transfer_stock' %}">Transfer</a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if caps.edit_stock %}<a class="btn btn-sm btn-primary" href="{% url 'receive_stock' %}">Receive</a>{% endif %}
+    {% if caps.move_stock %}<a class="btn btn-sm btn-outline-primary" href="{% url 'dispatch_stock' %}">Dispatch</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'transfer_stock' %}">Transfer</a>{% endif %}
+    {% if caps.export %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'export_stock' %}?{{ request.GET.urlencode }}"><i class="bi bi-download"></i> CSV</a>{% endif %}
   </div>
-  {% endif %}
 </div>
 
 <form method="get" class="row g-2 mb-3">

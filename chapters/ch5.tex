@@ -1,0 +1,36 @@
+\chapter{Challenges and Conclusion}\label{sec:5}
+
+This chapter describes the main difficulties met and how they were solved, gives recommendations, and concludes the report.
+
+\section{Challenges and Solutions}\label{sec:5.1}
+
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\colw{191}{8}}>{\raggedright\arraybackslash}p{\colw{168}{8}}>{\raggedright\arraybackslash}p{\colw{433}{8}}>{\raggedright\arraybackslash}p{\colw{209}{8}}}
+\caption{Challenges faced and how they were solved}\label{tab:challenges}\\
+\hline
+\rowcolor{headgray}\textbf{Challenge} & \textbf{Impact} & \textbf{How it was solved} & \textbf{What was learned} \\ \hline
+\endfirsthead
+\multicolumn{4}{l}{\small\emph{Table~\thetable\ (continued)}}\\
+\hline
+\rowcolor{headgray}\textbf{Challenge} & \textbf{Impact} & \textbf{How it was solved} & \textbf{What was learned} \\ \hline
+\endhead
+Map tiles blocked: the map showed ``Access blocked'' on every tile & The supply map and emergency maps were unusable & Found that OpenStreetMap refuses tile requests that don't say which site they come from, while Django's default referrer policy sends nothing. Set the site's referrer policy to send only its origin, and set the same policy on the map layer & Read error messages and the provider's usage policy before switching tools; security defaults can have side effects \\ \hline
+Role-based access for 7 roles: each page needed a different combination of roles & Scattered permission checks were easy to get wrong & Replaced role checks with named capabilities in one table (Appendix~\ref{app:D}); every page declares the capability it needs; tests check each role against each page & Keep each rule in one place, and test permissions as carefully as features \\ \hline
+A dashboard for every role: supplies use different units (kg, litres, pieces) & One chart could not compare stock across supplies & Used unit-free measures: percent of each requirement covered, counts of site--supply pairs above or below reorder level, batches per expiry window & Choose the measure before choosing the chart \\ \hline
+Verifying people without trusting their claim & Anyone could pick a staff role at sign-up & Role-specific work details, admin review, and single-use invite codes as a fast path; until approved, a person stays a Community member & Design the safe default first, then a convenient exception \\ \hline
+Usernames had to stay permanent & A form-only rule can be bypassed from the admin panel or SQL & A PostgreSQL trigger refuses any change, whatever the source & Put critical rules in the database \\ \hline
+\end{longtable}
+}
+
+\section{Recommendations}\label{sec:5.2}
+
+\begin{itemize}
+  \item \textbf{To the bank:} give interns a short written list of possible tasks or a small real problem in the first week, so practice can be aimed at the department's needs from the start.
+  \item \textbf{To future interns:} learn Linux and SQL thoroughly in the first weeks, then apply them to one complete project of your own; keep a daily log from day one; and ask your supervisor for feedback early and often.
+\end{itemize}
+
+\section{Conclusion}\label{sec:5.3}
+
+The 13-week training at the Data Center and Network Department of \BankName\ met its objectives. The first month built a working command of Linux and SQL, the two foundations of the department's work, and gave an overview of how a bank organises its servers, core banking software, databases, network and disaster recovery. These skills were then applied to ERIMS, a database-backed web system that tracks relief supplies by batch across many sites, calculates emergency readiness, plans transfers and turns shortfalls into purchase requests. Its key rules are enforced inside PostgreSQL, and it is tested and deployed.
+
+Beyond the technical results, the training taught the discipline of working in a bank: following security rules, protecting information, managing one's own schedule and explaining technical work clearly. ERIMS is a demonstration system built on demonstration data. It is handed over with its code, documentation and a list of next steps (Section~\ref{sec:3.14}).

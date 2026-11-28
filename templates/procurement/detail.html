@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load erims %}
+{% block title %}{{ req.reference }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>{{ req.reference }}: {{ req.quantity }} × {{ req.supply.name }}</h1>
+  <p>For {{ req.deliver_to.name }}{% if req.emergency_event %}, <a href="{% url 'emergency_detail' req.emergency_event.pk %}">{{ req.emergency_event.name }}</a>{% endif %}.</p></div>
+  <div class="actions"><span class="status-pill status-{{ req.status }}" style="font-size:.9rem">{{ req.get_status_display }}</span></div></div>
+<div class="dash-grid">
+  <section class="panel span-7">
+    <div class="panel-head"><h2 class="panel-title">Request</h2></div>
+    <div class="panel-body">
+      <dl class="fact-table">
+        <dt>Supply</dt><dd><a href="{% url 'supply_detail' req.supply.pk %}">{{ req.supply.name }}</a> ({{ req.supply.sku }})</dd>
+        <dt>Quantity</dt><dd>{{ req.quantity }} {{ req.supply.get_unit_display }}</dd>
+        <dt>Deliver to</dt><dd>{{ req.deliver_to.name }}</dd>
+        <dt>Priority</dt><dd>{{ req.get_priority_display }}</dd>
+        <dt>Needed by</dt><dd>{{ req.needed_by|date:"j M Y"|default:"—" }}</dd>
+        <dt>Raised by</dt><dd>{% if req.created_by %}<a href="{% url 'profile_detail' req.created_by.username %}">{{ req.created_by|display_name }}</a>{% else %}—{% endif %}, {{ req.created_at|date:"j M Y" }}</dd>
+        {% if req.supplier %}<dt>Supplier</dt><dd>{{ req.supplier }}</dd>{% endif %}
+        {% if req.expected_date %}<dt>Expected</dt><dd>{{ req.expected_date|date:"j M Y" }}</dd>{% endif %}
+        {% if req.handled_by %}<dt>Ordered by</dt><dd>{{ req.handled_by|display_name }}, {{ req.ordered_at|date:"j M Y" }}</dd>{% endif %}
+        {% if req.received_by %}<dt>Received</dt><dd>{{ req.received_quantity }} by {{ req.received_by|display_name }}, {{ req.closed_at|date:"j M Y" }}</dd>{% endif %}
+        {% if req.notes %}<dt>Notes</dt><dd style="white-space:pre-line">{{ req.notes }}</dd>{% endif %}
+      </dl>
+      {% if transactions %}
+      <h3 class="h6 mt-4">Stock booked against this request</h3>
+      <ul class="panel-list">{% for t in transactions %}<li><span>{{ t.get_transaction_type_display }} {{ t.quantity }} at {{ t.to_location.name }}</span><small class="text-muted">{{ t.created_at|date:"j M Y, H:i" }}</small></li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </section>
+  <div class="span-5" style="display:grid;gap:16px;align-content:start">
+    {% if order_form %}
+    <section class="panel"><div class="panel-head"><h2 class="panel-title">Mark as ordered</h2></div>
+      <div class="panel-body"><form method="post" action="{% url 'procurement_order' req.pk %}" novalidate>{% csrf_token %}{% include "partials/form.html" with form=order_form %}<button class="btn btn-primary">Mark as ordered</button></form></div></section>
+    {% endif %}
+    {% if receive_form %}
+    <section class="panel"><div class="panel-head"><h2 class="panel-title">Book the delivery into stock</h2></div>
+      <div class="panel-body"><p class="small text-muted">Creates a Received transaction at {{ req.deliver_to.name }} with reference {{ req.reference }}.</p>
+        <form method="post" action="{% url 'procurement_receive' req.pk %}" novalidate>{% csrf_token %}{% include "partials/form.html" with form=receive_form %}<button class="btn btn-primary">Receive into stock</button></form></div></section>
+    {% endif %}
+    {% if can_cancel %}
+    <form method="post" action="{% url 'procurement_cancel' req.pk %}" onsubmit="return confirm('Cancel {{ req.reference }}?');">{% csrf_token %}<button class="btn btn-outline-danger">Cancel request</button></form>
+    {% endif %}
+    {% if not order_form and not receive_form and req.is_open %}<p class="small text-muted">A Procurement Officer orders this request, and an Inventory Manager books the delivery into stock.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

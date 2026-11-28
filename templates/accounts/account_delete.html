@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Delete account{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Delete your account</h1></div></div>
+<div class="row"><div class="col-md-8 col-lg-6">
+  <div class="card card-body">
+    <p>This can't be undone. When you delete your account:</p>
+    <ul>
+      <li>Your name, email, phone, bio, picture and work details are removed.</li>
+      <li>Your saved posts, notifications and unpublished posts are deleted.</li>
+      <li>Stock transactions, published posts and comments stay, shown as “Deleted user”, so the audit trail remains complete.</li>
+      <li>Your username stays reserved so nobody can take it over.</li>
+    </ul>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form.html" %}
+      <div class="d-flex gap-2"><button type="submit" class="btn btn-danger">Delete my account</button>
+      <a class="btn btn-outline-secondary" href="{% url 'profile_detail' user.username %}">Keep my account</a></div>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

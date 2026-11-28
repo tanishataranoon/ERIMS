@@ -1,0 +1,24 @@
+{% extends "public/base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<section class="pub-section page-head">
+  <div class="pub-wrap narrow">
+    <h1 class="page-title">How ERIMS works</h1>
+    <p class="lede">ERIMS is the stock and readiness system for a network of relief warehouses, regional depots and relief centres. It was built as a database project around one question: when an emergency is coming, will the right supplies be in the right place in time?</p>
+  </div>
+</section>
+<section class="pub-section">
+  <div class="pub-wrap narrow prose-block">
+    <h2>Stock is kept as batches</h2>
+    <p>Every receipt creates or tops up a batch: one supply, at one site, with one expiry date. Dispatches and transfers always take the batch that expires first, so food and medicine are used before they spoil. Every change is a row in the transaction log, and nothing is ever edited in place.</p>
+    <h2>Readiness is calculated, not guessed</h2>
+    <p>Each emergency lists the supplies it needs at its response site. ERIMS compares that with usable stock there, then plans transfers from other sites. A site never gives away stock that would push it below its own reorder level. Anything still missing is flagged for procurement.</p>
+    <h2>People are verified before they act</h2>
+    <p>Anyone can create an account to read and comment. Staff roles need work details that an admin checks, or a single-use invite code issued by an admin. Usernames are permanent and unique, which the database itself enforces.</p>
+    <h2>Roles</h2>
+    <dl class="role-defs">
+      {% for label, description in role_cards %}<dt>{{ label }}</dt><dd>{{ description }}</dd>{% endfor %}
+    </dl>
+  </div>
+</section>
+{% endblock %}

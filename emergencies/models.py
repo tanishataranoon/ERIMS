@@ -1,7 +1,7 @@
 """
 Emergency events and the resources each one needs.
 
-The readiness check (Week 2) compares EventRequirement.quantity_required
+The readiness check compares EventRequirement.quantity_required
 with the usable stock available for each supply.
 """
 from django.conf import settings
@@ -40,6 +40,10 @@ class EmergencyEvent(models.Model):
         help_text="Where supplies must be available for this response.",
     )
     affected_area = models.CharField(max_length=200, blank=True)
+    # Where the emergency is happening (shown on the map); the response location is
+    # where supplies are gathered.
+    latitude = models.DecimalField(max_digits=8, decimal_places=5, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=8, decimal_places=5, null=True, blank=True)
     start_date = models.DateField(default=timezone.localdate)
     end_date = models.DateField(null=True, blank=True)
     description = models.TextField(blank=True)
@@ -50,9 +54,19 @@ class EmergencyEvent(models.Model):
 
     class Meta:
         ordering = ["-start_date", "name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end_date__isnull=True) | models.Q(end_date__gte=models.F("start_date")),
+                name="event_ends_after_start",
+            ),
+        ]
 
     def __str__(self):
         return self.name
+
+    @property
+    def has_coordinates(self):
+        return self.latitude is not None and self.longitude is not None
 
 
 class EventRequirement(models.Model):

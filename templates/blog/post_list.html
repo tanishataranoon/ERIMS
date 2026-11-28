@@ -1,0 +1,46 @@
+{% extends "public/base.html" %}
+{% load erims %}
+{% block title %}Field updates{% endblock %}
+{% block content %}
+<section class="blog-head">
+  <div class="pub-wrap">
+    <h1 class="page-title">Field updates</h1>
+    <p class="lede mb-0">Notes from warehouses, depots and responses, written by ERIMS staff.</p>
+    <div class="blog-tools">
+      <div class="chip-row">
+        <a class="chip {% if not selected_category %}is-active{% endif %}" href="{% url 'post_list' %}">All</a>
+        {% for c in categories %}<a class="chip {% if selected_category == c.slug %}is-active{% endif %}" href="?category={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+      </div>
+      <form class="blog-search" method="get" role="search">
+        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+        <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search updates" aria-label="Search updates">
+        <button class="btn btn-outline-secondary">Search</button>
+      </form>
+    </div>
+  </div>
+</section>
+<section class="pub-section" style="padding-top:36px">
+  <div class="pub-wrap">
+    {% if user.is_authenticated and caps.write_blog %}<div class="mb-3 text-end"><a class="btn btn-primary" href="{% url 'post_create' %}"><i class="bi bi-pencil"></i> Write a post</a></div>{% endif %}
+    {% if featured %}
+    {% with post=featured %}
+    <article class="featured">
+      <a class="post-card-link" href="{{ post.get_absolute_url }}" aria-label="Read: {{ post.title }}"></a>
+      <div class="post-cover {% if not post.cover %}cover-pattern cover-{{ post.category.slug|default:'general' }}{% endif %}">{% if post.cover %}<img src="{{ post.cover.url }}" alt="">{% else %}<i class="bi bi-geo-alt" aria-hidden="true"></i>{% endif %}</div>
+      <div class="featured-body">
+        {% if post.category %}<span class="post-cat">{{ post.category.name }}</span>{% endif %}
+        <h2>{{ post.title }}</h2>
+        <p class="post-card-excerpt">{{ post.excerpt }}</p>
+        <div class="post-card-meta">{% avatar post.author 28 %}<span>{{ post.author|display_name }}</span><span>{{ post.reading_minutes }} min read</span><time>{{ post.published_at|date:"j M Y" }}</time></div>
+      </div>
+    </article>
+    {% endwith %}
+    {% endif %}
+    <div class="post-grid">
+      {% for post in page %}{% if post != featured %}{% include "blog/_post_card.html" %}{% endif %}{% empty %}
+      <p class="muted">No updates match{% if query %} “{{ query }}”{% endif %}.</p>{% endfor %}
+    </div>
+    {% include "partials/pagination.html" %}
+  </div>
+</section>
+{% endblock %}

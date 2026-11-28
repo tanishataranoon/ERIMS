@@ -1,17 +1,46 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-8 col-lg-6">
-    <h1 class="h4 mb-3">{{ title }}</h1>
+<h1 class="h4 mb-3">{{ title }}</h1>
+<div class="row g-4">
+  <div class="col-lg-6">
     <div class="card"><div class="card-body">
       <form method="post" novalidate>
         {% csrf_token %}
         {% include "partials/form.html" %}
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="submit" class="btn btn-primary">Save emergency</button>
         <a href="{% url 'emergency_list' %}" class="btn btn-link">Cancel</a>
       </form>
     </div></div>
   </div>
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header">Where is it happening?</div>
+      <div class="card-body"><p class="small text-muted">Click the map to set the emergency's location. Blue dots are supply sites.</p>
+        <div id="pickMap" class="map-frame" style="height:440px;min-height:0"></div></div></div>
+  </div>
 </div>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block scripts %}
+{{ sites|json_script:"sites-data" }}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var lat = document.getElementById("id_latitude"), lng = document.getElementById("id_longitude");
+  var map = L.map("pickMap").setView([23.7, 90.4], 6);
+  erimsTiles(map);
+  JSON.parse(document.getElementById("sites-data").textContent).forEach(function (s) {
+    L.circleMarker([s.lat, s.lng], { radius: 6, color: "#2364d2", fillOpacity: .8 }).addTo(map).bindTooltip(s.name);
+  });
+  var marker = null;
+  function place(a, b) {
+    if (marker) marker.setLatLng([a, b]); else marker = L.marker([a, b]).addTo(map);
+  }
+  if (lat.value && lng.value) { place(lat.value, lng.value); map.setView([lat.value, lng.value], 8); }
+  map.on("click", function (e) {
+    lat.value = e.latlng.lat.toFixed(5); lng.value = e.latlng.lng.toFixed(5); place(e.latlng.lat, e.latlng.lng);
+  });
+  [lat, lng].forEach(function (el) { el.addEventListener("change", function () { if (lat.value && lng.value) place(lat.value, lng.value); }); });
+})();
+</script>
 {% endblock %}

@@ -1,0 +1,59 @@
+{% extends "public/base.html" %}
+{% load erims %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block description %}{{ post.excerpt }}{% endblock %}
+{% block content %}
+<article class="article">
+  <div class="pub-wrap narrow">
+    {% if post.status != "PUBLISHED" %}
+    <div class="review-banner mb-4">
+      <strong>{{ post.get_status_display }}.</strong> Only you{% if can_moderate %} and other admins{% endif %} can see this post.
+      {% if post.review_note %}<div class="mt-1">Admin's note: {{ post.review_note }}</div>{% endif %}
+      {% if review_form %}
+      <form method="post" action="{% url 'post_review' post.slug %}" class="mt-3">
+        {% csrf_token %}{% include "partials/form.html" with form=review_form %}
+        <button class="btn btn-primary" name="decision" value="approve">Publish</button>
+        <button class="btn btn-outline-danger" name="decision" value="reject">Return to author</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if post.category %}<a class="article-cat" href="{% url 'post_list' %}?category={{ post.category.slug }}">{{ post.category.name }}</a>{% endif %}
+    <h1 class="article-title">{{ post.title }}</h1>
+    <p class="article-excerpt">{{ post.excerpt }}</p>
+    <div class="article-byline">
+      {% avatar post.author 40 %}
+      <div>{% if post.author and not post.author.is_deleted %}<a href="{% url 'profile_detail' post.author.username %}">{{ post.author|display_name }}</a>{% else %}Deleted user{% endif %}
+        <div class="small">{% if post.published_at %}{{ post.published_at|date:"j F Y" }}{% else %}Not published{% endif %}, {{ post.reading_minutes }} min read</div></div>
+      <div class="actions">
+        {% if user.is_authenticated and post.status == "PUBLISHED" %}
+        <form method="post" action="{% url 'bookmark_toggle' post.slug %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-secondary" aria-pressed="{{ is_bookmarked|yesno:'true,false' }}"><i class="bi {% if is_bookmarked %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}"></i> {% if is_bookmarked %}Saved{% else %}Save{% endif %}</button></form>
+        {% endif %}
+        {% if can_edit %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'post_edit' post.slug %}">Edit</a>{% endif %}
+      </div>
+    </div>
+    {% if post.cover %}<img class="article-cover" src="{{ post.cover.url }}" alt="">{% endif %}
+    <div class="article-body">{% for p in paragraphs %}<p>{{ p|linebreaksbr }}</p>{% endfor %}</div>
+
+    <section class="comments-block" id="comments">
+      <h2>{{ comment_total }} comment{{ comment_total|pluralize }}</h2>
+      {% if can_comment %}
+      <form method="post" action="{% url 'comment_add' post.slug %}" class="mb-4">
+        {% csrf_token %}
+        <div class="d-flex gap-3">{% avatar user 36 %}<div class="flex-grow-1">{{ comment_form.body }}<button class="btn btn-primary mt-2">Post comment</button></div></div>
+      </form>
+      {% elif not user.is_authenticated and post.status == "PUBLISHED" %}
+      <p class="mb-4"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in</a> or <a href="{% url 'signup' %}">create an account</a> to join the discussion.</p>
+      {% endif %}
+      <div class="comment-thread">
+        {% for comment in comments %}{% include "blog/_comment.html" %}{% empty %}<p class="text-muted">No comments yet.{% if can_comment %} Start the discussion.{% endif %}</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+</article>
+{% if related %}
+<section class="related"><div class="pub-wrap"><h2 class="section-title" style="font-size:1.8rem">More in {{ post.category.name }}</h2>
+  <div class="post-grid">{% for post in related %}{% include "blog/_post_card.html" %}{% endfor %}</div></div></section>
+{% endif %}
+{% endblock %}

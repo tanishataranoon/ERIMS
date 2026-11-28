@@ -1,0 +1,77 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block card_class %}wide{% endblock %}
+{% block side %}
+<h2>One account. Access that matches your job.</h2>
+<p>Anyone can join as a Community member to read and comment. If you work in relief logistics, choose your role and give your work details. An admin checks them before you can change any stock.</p>
+{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p class="sub">Already have one? <a href="{% url 'login' %}">Sign in</a></p>
+{% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" novalidate data-role-form>
+  {% csrf_token %}
+  <fieldset class="mb-3">
+    <legend class="form-label">What will you use ERIMS for?</legend>
+    <div class="role-picker">
+      {% for card in role_cards %}
+      <label class="role-option">
+        <input type="radio" name="role" value="{{ card.value }}" {% if form.role.value == card.value %}checked{% endif %}>
+        <strong>{{ card.label }}</strong>
+        <span>{{ card.description }}</span>
+        {% if card.needs_review %}<em>Checked by an admin</em>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    {% for error in form.role.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </fieldset>
+
+  <div class="form-section">
+    <h2>Your account</h2>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="{{ form.username.id_for_label }}">Username<span class="req">*</span></label>
+        {{ form.username }}
+        <div class="username-status" data-username-status aria-live="polite"></div>
+        {% for error in form.username.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        <div class="permanent-note"><i class="bi bi-lock"></i><span>Your username is permanent and nobody else can use it, even with different capital letters.</span></div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="{{ form.full_name.id_for_label }}">Full name<span class="req">*</span></label>
+        {{ form.full_name }}
+        {% for error in form.full_name.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        <label class="form-label mt-3" for="{{ form.email.id_for_label }}">Email<span class="req">*</span></label>
+        {{ form.email }}
+        {% for error in form.email.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="{{ form.password1.id_for_label }}">Password<span class="req">*</span></label>
+        {{ form.password1 }}
+        <div class="form-text">At least 8 characters, not only numbers, not too close to your username.</div>
+        {% for error in form.password1.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="{{ form.password2.id_for_label }}">Repeat password<span class="req">*</span></label>
+        {{ form.password2 }}
+        {% for error in form.password2.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    {% include "accounts/_verification.html" with hide_initially=True %}
+    <div class="form-check mt-3" data-agree hidden>
+      {{ form.agree }}<label class="form-check-label" for="{{ form.agree.id_for_label }}">{{ form.agree.label }}</label>
+      {% for error in form.agree.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" data-submit-label>Create account</button>
+  <p class="small text-muted mt-2 mb-0">You can add a profile picture and bio after you sign in.</p>
+</form>
+{% endblock %}
+{% block scripts %}
+{{ role_rules|json_script:"role-rules" }}
+<script>window.ERIMS_USERNAME_URL = "{% url 'check_username' %}";</script>
+{% load static %}<script src="{% static 'js/signup.js' %}"></script>
+{% endblock %}

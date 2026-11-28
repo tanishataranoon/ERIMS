@@ -10,4 +10,5 @@ urlpatterns = [
     path("<int:pk>/requirements/add/", views.requirement_add, name="requirement_add"),
     path("<int:pk>/requirements/<int:requirement_pk>/delete/", views.requirement_delete, name="requirement_delete"),
     path("<int:pk>/transfer/", views.emergency_execute, name="emergency_execute"),
+    path("<int:pk>/export.csv", views.emergency_export, name="emergency_export"),
 ]

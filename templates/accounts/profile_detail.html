@@ -1,0 +1,163 @@
+{% extends user.is_authenticated|yesno:"base.html,public/base.html" %}
+{% load erims %}
+{% block title %}{{ subject|display_name }} (@{{ subject.username }}){% endblock %}
+{% block content %}
+<div class="{% if not user.is_authenticated %}pub-wrap py-5{% endif %}">
+
+<section class="profile-hero">
+  <div class="profile-band"></div>
+  <div class="profile-main">
+    {% avatar subject 112 %}
+    <div class="profile-name">
+      <h1>{{ subject|display_name }}</h1>
+      <div class="profile-handle">@{{ subject.username }} {% role_badge subject %}{% if not subject.is_active %} <span class="status-pill status-bad">Deactivated</span>{% endif %}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if is_owner %}
+        <a class="btn btn-primary" href="{% url 'profile_edit' %}"><i class="bi bi-pencil"></i> Edit profile</a>
+        <a class="btn btn-outline-secondary" href="{% url 'password_change' %}">Change password</a>
+      {% elif caps.manage_users %}
+        <a class="btn btn-outline-secondary" href="{% url 'user_list' %}?q={{ subject.username }}">Manage this user</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="profile-facts">
+    <span><i class="bi bi-calendar3"></i>Joined {{ subject.date_joined|date:"j F Y" }}</span>
+    {% if level >= levels.MEMBER and profile.organization %}<span><i class="bi bi-building"></i>{{ profile.organization }}</span>{% endif %}
+    {% if level >= levels.STAFF and profile.designation %}<span><i class="bi bi-briefcase"></i>{{ profile.designation }}</span>{% endif %}
+    {% if level >= levels.STAFF and profile.assigned_location %}<span><i class="bi bi-geo-alt"></i>{{ profile.assigned_location.name }}</span>{% elif level >= levels.STAFF and profile.region %}<span><i class="bi bi-geo-alt"></i>{{ profile.region }}</span>{% endif %}
+  </div>
+</section>
+
+<p class="visibility-note mb-3"><i class="bi bi-eye"></i>
+  {% if level == levels.FULL %}{% if is_owner %}This is your full profile. Others see less: guests see your name, picture and posts; members also see your bio and organisation; staff also see your job and a summary of your work.{% else %}Full view: you can see everything because you are an admin.{% endif %}
+  {% elif level == levels.STAFF %}Staff view: contact details and full history are only visible to {{ subject.username }} and admins.
+  {% elif level == levels.MEMBER %}Member view: work details are visible to staff only.
+  {% else %}Guest view. <a href="{% url 'login' %}">Sign in</a> to see more.{% endif %}
+</p>
+
+{% if pending_request and is_owner %}
+<div class="flash flash-warning mb-3"><span><strong>Your {{ pending_request.get_role_display }} request is waiting for an admin.</strong> Sent {{ pending_request.created_at|date:"j M Y" }}. You can read and comment in the meantime.</span>
+  <form method="post" action="{% url 'role_request_withdraw' pending_request.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Withdraw</button></form></div>
+{% elif can_request_role %}
+<div class="flash mb-3"><span>Work in relief logistics? Ask for a staff role to see stock and take part in responses.</span><a class="btn btn-sm btn-primary" href="{% url 'role_request_create' %}">Request a staff role</a></div>
+{% endif %}
+
+<div class="dash-grid">
+  <div class="span-8" style="display:grid;gap:16px;align-content:start">
+    {% if level >= levels.MEMBER %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">About</h2></div>
+      <div class="panel-body">
+        {% if profile.bio %}<p style="white-space:pre-line" class="mb-3">{{ profile.bio }}</p>{% else %}<p class="text-muted">{% if is_owner %}Add a short bio so people know what you work on. <a href="{% url 'profile_edit' %}">Edit profile</a>{% else %}No bio yet.{% endif %}</p>{% endif %}
+        <div class="mini-stats">
+          <div><strong>{{ stats.posts }}</strong><span>posts published</span></div>
+          <div><strong>{{ stats.comments }}</strong><span>comments</span></div>
+          <div><strong>{{ stats.replies_received }}</strong><span>replies received</span></div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {% for section in sections %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">{{ section.title }}</h2><span class="status-pill">{{ section.count }}</span></div>
+      <div class="panel-body">
+        {% if section.summary %}<div class="chip-row mb-2">{% for label, value in section.summary %}<span class="chip">{{ label }}: <strong>{{ value }}</strong></span>{% endfor %}</div>{% endif %}
+        {% if section.rows %}
+        <div class="table-responsive"><table class="table table-sm align-middle">
+          <thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in section.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+        {% elif not section.count %}<p class="text-muted mb-0">{{ section.empty }}</p>
+        {% elif level < levels.FULL %}<p class="text-muted small mb-0">The full list is visible to {{ subject.username }} and admins.</p>{% endif %}
+      </div>
+    </section>
+    {% endfor %}
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Posts</h2></div>
+      <div class="panel-body">
+        {% if posts %}
+        <ul class="panel-list">{% for post in posts %}<li><a href="{{ post.get_absolute_url }}">{{ post.title }}</a><span class="text-muted small">{{ post.published_at|date:"j M Y" }}</span></li>{% endfor %}</ul>
+        {% else %}<p class="text-muted mb-0">No published posts.</p>{% endif %}
+      </div>
+    </section>
+
+    {% if recent_comments %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Recent comments</h2></div>
+      <div class="panel-body"><ul class="panel-list">
+        {% for c in recent_comments %}<li><span>“{{ c.body|truncatechars:90 }}” <span class="text-muted">on</span> <a href="{{ c.post.get_absolute_url }}#comment-{{ c.pk }}">{{ c.post.title }}</a></span><span class="text-muted small text-nowrap">{{ c.created_at|date:"j M" }}</span></li>{% endfor %}
+      </ul></div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="span-4" style="display:grid;gap:16px;align-content:start">
+    {% if level >= levels.MEMBER %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Details</h2></div>
+      <div class="panel-body">
+        <dl class="fact-table">
+          <dt>Role</dt><dd>{{ subject.role_label }}</dd>
+          <dt>Joined</dt><dd>{{ subject.date_joined|date:"j M Y" }}</dd>
+          {% if profile.organization %}<dt>Organisation</dt><dd>{{ profile.organization }}</dd>{% endif %}
+          {% if level >= levels.STAFF %}
+            {% if profile.designation %}<dt>Job title</dt><dd>{{ profile.designation }}</dd>{% endif %}
+            {% if profile.assigned_location %}<dt>Works at</dt><dd>{{ profile.assigned_location.name }}</dd>{% endif %}
+            {% if profile.region %}<dt>Region</dt><dd>{{ profile.region }}</dd>{% endif %}
+          {% endif %}
+          {% if level >= levels.FULL %}
+            <dt>Email</dt><dd>{{ subject.email|default:"—" }}</dd>
+            <dt>Phone</dt><dd>{{ profile.phone|default:"—" }}</dd>
+            <dt>Staff ID</dt><dd>{{ profile.staff_id|default:"—" }}</dd>
+            <dt>Last sign-in</dt><dd>{{ subject.last_login|date:"j M Y, H:i"|default:"—" }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if role_requests %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Access requests</h2></div>
+      <div class="panel-body"><ul class="panel-list">
+        {% for r in role_requests %}<li><span>{{ r.get_role_display }}<br><small class="text-muted">{{ r.created_at|date:"j M Y" }}{% if r.review_note %}: {{ r.review_note }}{% endif %}</small></span><span class="status-pill status-{{ r.status }}">{{ r.get_status_display }}</span></li>{% endfor %}
+      </ul></div>
+    </section>
+    {% endif %}
+
+    {% if drafts %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Unpublished posts</h2><a href="{% url 'my_posts' %}">Manage</a></div>
+      <div class="panel-body"><ul class="panel-list">{% for p in drafts %}<li><a href="{{ p.get_absolute_url }}">{{ p.title|truncatechars:40 }}</a><span class="status-pill status-{{ p.status }}">{{ p.get_status_display }}</span></li>{% endfor %}</ul></div>
+    </section>
+    {% endif %}
+
+    {% if level >= levels.FULL %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Saved posts</h2>{% if is_owner %}<a href="{% url 'saved_posts' %}">All</a>{% endif %}</div>
+      <div class="panel-body">{% if bookmarks %}<ul class="panel-list">{% for b in bookmarks %}<li><a href="{{ b.post.get_absolute_url }}">{{ b.post.title|truncatechars:48 }}</a></li>{% endfor %}</ul>{% else %}<p class="text-muted mb-0">No saved posts.</p>{% endif %}</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Account activity</h2></div>
+      <div class="panel-body"><ul class="panel-list">
+        {% for a in activity %}<li><span>{{ a.get_action_display }}{% if a.user_id != subject.pk %} <small class="text-muted">by {{ a.user.username|default:"system" }}</small>{% endif %}{% if a.detail %}<br><small class="text-muted">{{ a.detail|truncatechars:60 }}</small>{% endif %}</span><span class="text-muted small text-nowrap">{{ a.created_at|date:"j M, H:i" }}</span></li>
+        {% empty %}<li class="text-muted">Nothing recorded yet.</li>{% endfor %}
+      </ul></div>
+    </section>
+    {% endif %}
+
+    {% if is_owner %}
+    <section class="panel" style="border-color:var(--bad)">
+      <div class="panel-head"><h2 class="panel-title">Delete account</h2></div>
+      <div class="panel-body"><p class="small text-muted">Removes your personal details and signs you out for good. Your stock records stay in the audit trail.</p>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'account_delete' %}">Delete my account</a></div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

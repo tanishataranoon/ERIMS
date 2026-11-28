@@ -6,13 +6,12 @@
     <h1 class="h4 mb-0">{{ supply.name }}</h1>
     <div class="text-muted small">{{ supply.sku }} · {{ supply.category.name }} · {{ supply.get_unit_display }} · reorder level {{ supply.reorder_level }} · {% if supply.tracks_expiry %}tracks expiry{% else %}no expiry{% endif %}</div>
   </div>
-  {% if can_edit %}
   <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-primary" href="{% url 'receive_stock' %}?supply={{ supply.id }}">Receive</a>
-    <a class="btn btn-sm btn-outline-primary" href="{% url 'dispatch_stock' %}?supply={{ supply.id }}">Dispatch</a>
-    <a class="btn btn-sm btn-outline-primary" href="{% url 'transfer_stock' %}?supply={{ supply.id }}">Transfer</a>
+    {% if can_edit %}<a class="btn btn-sm btn-primary" href="{% url 'receive_stock' %}?supply={{ supply.id }}">Receive</a>{% endif %}
+    {% if can_move %}<a class="btn btn-sm btn-outline-primary" href="{% url 'dispatch_stock' %}?supply={{ supply.id }}">Dispatch</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'transfer_stock' %}?supply={{ supply.id }}">Transfer</a>{% endif %}
+    {% if caps.raise_procurement %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'procurement_create' %}?supply={{ supply.id }}">Raise procurement</a>{% endif %}
   </div>
-  {% endif %}
 </div>
 
 <div class="row g-3">
